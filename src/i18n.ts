@@ -46,6 +46,13 @@ const en: Record<string, string> = {
   '加入所选世界': 'Add to the selected world',
   '加载器自动选择': 'The loader is chosen for you',
   '取消': 'Cancel',
+  '等待浏览器授权': 'Waiting for authorisation in the browser',
+  '正在获取设备码': 'Requesting a sign-in code',
+  '正在验证 Xbox Live': 'Verifying with Xbox Live',
+  '正在登录 Minecraft': 'Signing in to Minecraft',
+  '正在读取账号信息': 'Reading your account',
+  '正在换取访问令牌': 'Exchanging the authorisation code',
+
   '了解详情': 'Learn more',
 
   '已打开浏览器，选好账号即可': 'Browser opened — just pick an account',
@@ -285,7 +292,7 @@ const en: Record<string, string> = {
   '本地文件无法迁移 {0} 个': '{0} local files skipped',
 
   '已自动安装 Fabric API': 'Fabric API installed automatically',
-  '终止': 'Cancel',
+  '终止': 'Stop',
   '已终止': 'Cancelled',
 
   '该名称已被使用': 'That name is already taken',

@@ -2214,7 +2214,7 @@ function AuthDialog(props: {
       else if (p?.phase === 'fallback') setNeedsRedirect(Boolean(p.needsRedirect))
       else if (p?.phase === 'hint') setHint(p.message)
       else if (p?.phase === 'code') { setCode(p.userCode); setUri(p.verificationUri); setLink(p.link || null) }
-      else if (p?.phase === 'status') setStatus(p.message)
+      else if (p?.phase === 'status') setStatus(t(p.message))
       else if (p?.phase === 'error') { setPhase('error'); setError(p.message) }
       else if (p?.phase === 'cancelled') setPhase('idle')
     })
@@ -2278,8 +2278,7 @@ function AuthDialog(props: {
               <div className="auth-wait">
                 {code ? (
                   <>
-                    <p className="auth-code-label">{t('已打开浏览器，选好账号即可')}</p>
-                    <p className="auth-status">{status || t('等待授权…')}</p>
+                    <p className="auth-status">{status || t('已打开浏览器，选好账号即可')}</p>
                     <button
                       className="ghost small"
                       onClick={() => setShowCode((v) => !v)}
