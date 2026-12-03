@@ -46,6 +46,8 @@ const en: Record<string, string> = {
   '加入所选世界': 'Add to the selected world',
   '加载器自动选择': 'The loader is chosen for you',
   '取消': 'Cancel',
+  '了解详情': 'Learn more',
+
   '已打开浏览器，选好账号即可': 'Browser opened — just pick an account',
   '浏览器没打开？': "Browser didn't open?",
   '在浏览器打开 microsoft.com/link 并输入上面的代码': 'Open microsoft.com/link and type the code above',

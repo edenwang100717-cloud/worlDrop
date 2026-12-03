@@ -181,10 +181,25 @@ async function xstsAuthorize(xblToken) {
 }
 
 async function minecraftLogin(uhs, xstsToken) {
-  const data = await postJson(MC_LOGIN_URL, {
-    identityToken: `XBL3.0 x=${uhs};${xstsToken}`,
-  })
-  return data.access_token
+  try {
+    const data = await postJson(MC_LOGIN_URL, {
+      identityToken: `XBL3.0 x=${uhs};${xstsToken}`,
+    })
+    return data.access_token
+  } catch (e) {
+    // 微软登录已经走通了，只是 Mojang 还没把这个应用 ID 加进白名单
+    const text = `${e?.message || ''} ${JSON.stringify(e?.payload || {})}`
+    if (e?.status === 403 && /invalid app registration/i.test(text)) {
+      throw new AuthError(
+        '这个启动器的应用 ID 还在 Mojang 审核中，通过后就能用微软账号登录；在此之前可以先用离线模式玩',
+        'app_not_registered',
+      )
+    }
+    if (e?.status === 403) {
+      throw new AuthError('Mojang 拒绝了这次登录（403），可能需要在官网确认账号状态', 'mc_forbidden')
+    }
+    throw e
+  }
 }
 
 async function minecraftProfile(accessToken) {

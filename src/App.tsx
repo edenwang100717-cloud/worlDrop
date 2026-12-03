@@ -2310,7 +2310,16 @@ function AuthDialog(props: {
               </div>
             )}
 
-            {error && <div className="auth-error">{error}</div>}
+            {error && (
+              <div className="auth-error">
+                {error}
+                {error.includes('审核') && (
+                  <button className="linkish" onClick={() => wd.openExternal('https://aka.ms/AppRegInfo')}>
+                    {t('了解详情')}
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="dialog-actions">
               <button className="ghost" onClick={props.onClose}>{t('取消')}</button>
