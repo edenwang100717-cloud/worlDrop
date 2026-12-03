@@ -1964,16 +1964,41 @@ function publicAccount(account) {
     authCancelled = false
 
     try {
-      const { account } = await auth.signIn(clientId, {
-        onProgress: (message) => send({ phase: 'status', message }),
-        onDeviceCode: (dc) => send({
-          phase: 'code',
-          userCode: dc.userCode,
-          verificationUri: dc.verificationUri,
-          expiresIn: dc.expiresIn,
-        }),
-        shouldStop: () => authCancelled,
-      })
+      // 先走浏览器授权（用户只需要在浏览器里选账号），失败再退回设备码
+      let account = null
+      let fallbackReason = null
+
+      try {
+        const res = await auth.signInBrowser(clientId, {
+          onProgress: (message) => send({ phase: 'status', message }),
+          onUrl: (url) => {
+            send({ phase: 'browser', url })
+            shell.openExternal(url)
+          },
+          shouldStop: () => authCancelled,
+        })
+        account = res.account
+      } catch (e) {
+        if (e?.code === 'cancelled') throw e
+        // 回环地址没在 Azure 里注册时，退回设备码让用户仍然能登录
+        fallbackReason = String(e?.message || e)
+        send({
+          phase: 'fallback',
+          message: fallbackReason,
+          needsRedirect: e?.code === 'redirect_not_registered',
+        })
+        const res = await auth.signIn(clientId, {
+          onProgress: (message) => send({ phase: 'status', message }),
+          onDeviceCode: (dc) => send({
+            phase: 'code',
+            userCode: dc.userCode,
+            verificationUri: dc.verificationUri,
+            expiresIn: dc.expiresIn,
+          }),
+          shouldStop: () => authCancelled,
+        })
+        account = res.account
+      }
       await writeSettings({ ...settings, msClientId: clientId, account })
       send({ phase: 'done' })
       return { account: publicAccount(account) }

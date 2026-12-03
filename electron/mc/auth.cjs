@@ -8,6 +8,7 @@
  */
 const crypto = require('node:crypto')
 
+const AUTHORIZE_URL = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize'
 const DEVICE_CODE_URL = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode'
 const TOKEN_URL = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token'
 const SCOPE = 'XboxLive.signin offline_access'
@@ -18,6 +19,10 @@ const MC_LOGIN_URL = 'https://api.minecraftservices.com/authentication/login_wit
 const MC_PROFILE_URL = 'https://api.minecraftservices.com/minecraft/profile'
 
 const UA = (() => { try { return `worlddrop/${require('../package.json').version}` } catch { return 'worlddrop' } })()
+
+function base64url(buf) {
+  return buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
 
 class AuthError extends Error {
   constructor(message, code) {
@@ -200,6 +205,110 @@ function offlineUuid(name) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
+/**
+ * 浏览器登录：授权码 + PKCE + 本机回环地址。
+ *
+ * 和设备码的区别：用户点「登录」后直接在浏览器里选账号，不用抄一串代码。
+ * 回环地址（loopback）是 RFC 8252 对桌面应用的标准做法，比内嵌网页安全，
+ * 也不用在应用里碰用户密码。
+ */
+async function signInBrowser(clientId, { onProgress, onUrl, shouldStop, timeoutMs = 300000 } = {}) {
+  const http = require('node:http')
+  const verifier = base64url(crypto.randomBytes(32))
+  const challenge = base64url(crypto.createHash('sha256').update(verifier).digest())
+  const state = base64url(crypto.randomBytes(16))
+
+  // 端口交给系统分配：注册的回环地址是 http://localhost，端口可变
+  const server = http.createServer()
+  await new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const port = server.address().port
+  const redirectUri = `http://localhost:${port}/callback`
+
+  const url = `${AUTHORIZE_URL}?${new URLSearchParams({
+    client_id: clientId,
+    response_type: 'code',
+    redirect_uri: redirectUri,
+    response_mode: 'query',
+    scope: SCOPE,
+    state,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    prompt: 'select_account',
+  }).toString()}`
+
+  const done = () => { try { server.close() } catch {} }
+
+  try {
+    const code = await new Promise((resolve, reject) => {
+      let settled = false
+      const finish = (fn, arg) => {
+        if (settled) return
+        settled = true
+        clearInterval(timer)
+        done()
+        fn(arg)
+      }
+      const page = (title, detail) => `<!doctype html><meta charset="utf-8"><title>${title}</title>
+<style>body{font:15px/1.7 -apple-system,'PingFang SC',sans-serif;display:grid;place-items:center;height:100vh;margin:0;background:#f6f7f9;color:#15181f}
+div{text-align:center}h1{font-size:20px;margin:0 0 8px}p{color:#5b6375;margin:0}</style>
+<div><h1>${title}</h1><p>${detail}</p></div>`
+
+      server.on('request', (req, res) => {
+        const u = new URL(req.url, `http://localhost:${port}`)
+        if (u.pathname !== '/callback') { res.writeHead(404).end(); return }
+        const err = u.searchParams.get('error')
+        const got = u.searchParams.get('code')
+        const gotState = u.searchParams.get('state')
+        if (err) {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+          res.end(page('登录没有完成', String(u.searchParams.get('error_description') || err)))
+          finish(reject, new AuthError(String(u.searchParams.get('error_description') || err), 'browser'))
+          return
+        }
+        if (!got || gotState !== state) {
+          res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' })
+          res.end(page('请求无效', '状态校验失败，请回到启动器重试'))
+          finish(reject, new AuthError('登录回调校验失败', 'browser'))
+          return
+        }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+        res.end(page('登录完成', '可以关闭此页面，回到 worlDrop'))
+        finish(resolve, got)
+      })
+
+      const timer = setInterval(() => {
+        if (shouldStop?.()) finish(reject, new AuthError('已取消登录', 'cancelled'))
+      }, 300)
+      setTimeout(() => finish(reject, new AuthError('登录超时，请重试', 'timeout')), timeoutMs)
+
+      onUrl?.(url)
+      onProgress?.('等待浏览器授权')
+    })
+
+    onProgress?.('正在换取访问令牌')
+    const { ok, data } = await postForm(TOKEN_URL, {
+      client_id: clientId,
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: redirectUri,
+      code_verifier: verifier,
+      scope: SCOPE,
+    })
+    if (!ok || !data?.access_token) {
+      const desc = String(data?.error_description || data?.error || '授权码兑换失败')
+      const code2 = /AADSTS50011|redirect/i.test(desc) ? 'redirect_not_registered' : 'browser'
+      throw new AuthError(desc.split('\n')[0], code2)
+    }
+
+    return await finishChain(data, { onProgress })
+  } finally {
+    done()
+  }
+}
+
 /** 完整登录：设备码 → 轮询 → 三方链 → 档案 */
 async function signIn(clientId, { onProgress, shouldStop, onDeviceCode } = {}) {
   onProgress?.('正在获取设备码')
@@ -214,6 +323,11 @@ async function signIn(clientId, { onProgress, shouldStop, onDeviceCode } = {}) {
     shouldStop,
   })
 
+  return await finishChain(token, { onProgress, deviceCode: dc })
+}
+
+/** 微软 token → Xbox Live → XSTS → Minecraft → 档案 */
+async function finishChain(token, { onProgress, deviceCode = null } = {}) {
   onProgress?.('正在验证 Xbox Live')
   const xbl = await xblAuthenticate(token.access_token)
   const { token: xsts, uhs } = await xstsAuthorize(xbl)
@@ -225,7 +339,7 @@ async function signIn(clientId, { onProgress, shouldStop, onDeviceCode } = {}) {
   const profile = await minecraftProfile(mcToken)
 
   return {
-    deviceCode: dc,
+    deviceCode,
     account: {
       name: profile.name,
       uuid: profile.uuid,
@@ -254,6 +368,7 @@ async function ensureFresh(clientId, account) {
 
 module.exports = {
   signIn,
+  signInBrowser,
   ensureFresh,
   startDeviceCode,
   pollToken,

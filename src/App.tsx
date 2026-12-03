@@ -1772,6 +1772,7 @@ function NewWorldDialog(props: {
   const [mcVersion, setMcVersion] = useState(props.versions[0] || '')
   const [versionTouched, setVersionTouched] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [needsRedirect, setNeedsRedirect] = useState(false)
   const ref = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -2199,10 +2200,13 @@ function AuthDialog(props: {
   const [uri, setUri] = useState<string | null>(null)
   const [status, setStatus] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [needsRedirect, setNeedsRedirect] = useState(false)
 
   useEffect(() => {
     const off = wd.auth.onProgress((p: any) => {
-      if (p?.phase === 'code') { setCode(p.userCode); setUri(p.verificationUri) }
+      if (p?.phase === 'browser') setStatus(t('已在浏览器中打开，请选好账号后回到这里'))
+      else if (p?.phase === 'fallback') setNeedsRedirect(Boolean(p.needsRedirect))
+      else if (p?.phase === 'code') { setCode(p.userCode); setUri(p.verificationUri) }
       else if (p?.phase === 'status') setStatus(p.message)
       else if (p?.phase === 'error') { setPhase('error'); setError(p.message) }
       else if (p?.phase === 'cancelled') setPhase('idle')
@@ -2245,10 +2249,6 @@ function AuthDialog(props: {
           </>
         ) : (
           <>
-            <p className="dialog-note">
-              {t('使用微软账号登录，设备码会显示在这里，浏览器中确认即可')}
-            </p>
-
             {!props.builtin && (
               <>
                 <label className="field-label">{t('Azure 应用 ID')}</label>
@@ -2271,7 +2271,7 @@ function AuthDialog(props: {
               <div className="auth-wait">
                 {code ? (
                   <>
-                    <p className="auth-code-label">{t('在浏览器中输入此代码')}</p>
+                    <p className="auth-code-label">{t('浏览器没打开？手动输入此代码')}</p>
                     <div className="auth-code">{code}</div>
                     {uri && (
                       <button className="ghost small" onClick={() => wd.openExternal(uri)}>
@@ -2281,8 +2281,14 @@ function AuthDialog(props: {
                     <p className="auth-status">{status || t('等待授权…')}</p>
                   </>
                 ) : (
-                  <p className="auth-status">{status || t('正在获取设备码…')}</p>
+                  <p className="auth-status">{status || t('已在浏览器中打开，请选好账号后回到这里')}</p>
                 )}
+              </div>
+            )}
+
+            {needsRedirect && (
+              <div className="auth-error">
+                {t('浏览器登录需要先在 Azure 里加一个重定向地址：http://localhost（平台选「移动和桌面应用程序」）。加了之后就能直接登录，不用输代码')}
               </div>
             )}
 
@@ -2387,6 +2393,7 @@ function MemoryField(props: { value: number; min: number; max: number; onCommit:
 function PlayerNameField(props: { value: string; onCommit: (v: string) => void }) {
   const [draft, setDraft] = useState(props.value)
   const [error, setError] = useState<string | null>(null)
+  const [needsRedirect, setNeedsRedirect] = useState(false)
 
   useEffect(() => { setDraft(props.value) }, [props.value])
 
