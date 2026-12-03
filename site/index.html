@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>worlDrop — 拖进去，就能玩</title>
+    <meta name="description" content="以世界为中心的 Minecraft 启动器。模组、光影、资源包拖到世界卡片即可，加载器与前置依赖自动处理。" />
+    <link rel="icon" href="./assets/icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="#top">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z" fill="url(#g)" />
+            <path d="m12 2 9 5-9 5-9-5 9-5Z" fill="#fff" fillOpacity=".85" />
+            <path d="M12 12v10" stroke="#000" strokeOpacity=".35" strokeWidth="1.2" />
+            <defs><linearGradient id="g" x1="3" y1="2" x2="21" y2="22">
+              <stop stopColor="#8ef0a0" /><stop offset="1" stopColor="#3fae6a" />
+            </linearGradient></defs>
+          </svg>
+          <span>worlDrop</span>
+          <em>v0.3.0</em>
+        </a>
+        <nav class="links">
+          <a href="#features">功能</a>
+          <a href="#shots">界面</a>
+          <a href="#faq">常见问题</a>
+          <a class="btn small" href="#download">下载</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="wrap">
+          <h1>拖进去，就能玩。</h1>
+          <p class="lede">
+            worlDrop 是一个<span class="hl">以世界为中心</span>的 Minecraft 启动器。
+            模组、光影、资源包直接拖到世界卡片上，加载器与前置依赖由启动器处理。
+          </p>
+          <div class="cta" id="download">
+            <a class="btn primary" href="#">
+              下载 macOS 版
+              <small>v0.3.0 · dmg · 126 MB</small>
+            </a>
+            <a class="btn ghost" href="#">查看源码</a>
+          </div>
+          <p class="meta">macOS 11 及以上 · Apple Silicon 与 Intel · 无需单独安装 Java</p>
+        </div>
+      </section>
+
+      <section class="shots" id="shots">
+        <div class="wrap">
+          <img src="./assets/grid.png" alt="worldDrop 世界网格界面" class="shot" />
+        </div>
+      </section>
+
+      <section class="features" id="features">
+        <div class="wrap">
+          <h2>与其他启动器的三点不同</h2>
+          <div class="cards">
+            <article>
+              <div class="ico">1</div>
+              <h3>拖入即完成安装</h3>
+              <p>模组、光影与资源包均可直接拖至世界卡片，无需选择目录，也无需手动解压。</p>
+            </article>
+            <article>
+              <div class="ico">2</div>
+              <h3>加载器自动选择</h3>
+              <p>世界的加载器由首个拖入的模组决定，Fabric、Forge 与 NeoForge 均自动识别并安装。</p>
+            </article>
+            <article>
+              <div class="ico">3</div>
+              <h3>依赖自动补全</h3>
+              <p>读取模组自身声明的依赖，缺失的前置、Iris 与 Sodium 等组件自动安装。</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-shot">
+        <div class="wrap two">
+          <div class="copy">
+            <h2>光影只需拖一次</h2>
+            <p>
+              拖入光影包后，启动器会依据该光影声明支持的加载器安装 Iris 与 Sodium，
+              并在配置中预先选中它。进入游戏即可看到效果。
+            </p>
+          </div>
+          <img src="./assets/search.png" alt="在启动器内搜索模组" class="shot small" />
+        </div>
+      </section>
+
+      <section class="faq" id="faq">
+        <div class="wrap">
+          <h2>常见问题</h2>
+          <dl>
+            <dt>需要正版账号吗？</dt>
+            <dd>
+              当前版本使用离线模式，可正常进行单人游戏，但无法连接正版服务器，也不显示皮肤。
+              正版登录功能计划中。
+            </dd>
+
+            <dt>支持哪些游戏版本？</dt>
+            <dd>
+              版本列表实时取自 Mojang 官方清单，包含最新正式版；模组生态常用的 1.20.1 固定在列表中。
+            </dd>
+
+            <dt>会影响我原有的存档吗？</dt>
+            <dd>
+              不会。启动器使用独立的数据目录，不读取也不修改官方启动器的存档。
+            </dd>
+
+            <dt>卸载会删掉我的世界吗？</dt>
+            <dd>
+              不会。世界与游戏本体存放在 <code>~/Library/Application Support/worlddrop</code>，
+              删除应用本身不会一并删除。需要清理时手动删除该目录。
+            </dd>
+
+            <dt>支持 Windows 吗？</dt>
+            <dd>macOS 版已可用，Windows 打包在计划中。</dd>
+          </dl>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>worlDrop 是非官方项目，与 Mojang Studios 及 Microsoft 无关。</p>
+        <p class="dim">Minecraft 是 Mojang Studios 的商标。</p>
+      </div>
+    </footer>
+  </body>
+</html>

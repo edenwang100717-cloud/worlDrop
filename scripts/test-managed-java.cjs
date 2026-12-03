@@ -1,0 +1,16 @@
+const path = require('node:path')
+const fs = require('node:fs')
+const { launch } = require('../electron/mc/launch.cjs')
+const { findJava, registerJavaRoot } = require('../electron/mc/java.cjs')
+registerJavaRoot(path.join(process.env.HOME, 'Library/Application Support/worlddrop/java'))
+const mcRoot = path.join(process.env.HOME, 'Library/Application Support/worlddrop/mc')
+const gameDir = path.join(process.env.HOME, 'Library/Application Support/worlddrop/worlds/java-test')
+fs.mkdirSync(gameDir, { recursive: true })
+const javaPath = findJava(17)
+console.log('用这个 java:', javaPath)
+const { proc } = launch({ mcRoot, gameDir, versionId: '1.20.1', javaPath, memoryMB: 2048, playerName: 'Player' })
+let ok = false
+const onData = (b) => { if (!ok && /Sound engine started/.test(b.toString())) ok = true }
+proc.stdout.on('data', onData); proc.stderr.on('data', onData)
+proc.on('exit', (c) => { console.log(ok ? '用自带的 JRE 启动成功 ✓' : `失败 exit=${c}`); process.exit(0) })
+setTimeout(() => { console.log(ok ? 'OK' : 'TIMEOUT'); proc.kill() }, 70000)
