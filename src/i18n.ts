@@ -46,6 +46,9 @@ const en: Record<string, string> = {
   '加入所选世界': 'Add to the selected world',
   '加载器自动选择': 'The loader is chosen for you',
   '取消': 'Cancel',
+  '如果浏览器停在 redirect_uri 错误页，说明 Azure 里还没登记 http://localhost/callback':
+    'If the browser shows a redirect_uri error, add http://localhost/callback in Azure',
+
   '点登录后会在浏览器里打开微软页面，选好账号即可，不用输入代码':
     'Sign-in opens in your browser — just pick an account, no code to type',
   '浏览器没打开？手动输入此代码': "Browser didn't open? Enter this code manually",

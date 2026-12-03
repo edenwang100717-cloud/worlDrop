@@ -1975,6 +1975,7 @@ function publicAccount(account) {
             send({ phase: 'browser', url })
             shell.openExternal(url)
           },
+          onHint: (message) => send({ phase: 'hint', message }),
           shouldStop: () => authCancelled,
         })
         account = res.account

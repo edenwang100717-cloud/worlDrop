@@ -1773,6 +1773,7 @@ function NewWorldDialog(props: {
   const [versionTouched, setVersionTouched] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [needsRedirect, setNeedsRedirect] = useState(false)
+  const [hint, setHint] = useState<string | null>(null)
   const ref = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -2201,11 +2202,13 @@ function AuthDialog(props: {
   const [status, setStatus] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [needsRedirect, setNeedsRedirect] = useState(false)
+  const [hint, setHint] = useState<string | null>(null)
 
   useEffect(() => {
     const off = wd.auth.onProgress((p: any) => {
       if (p?.phase === 'browser') setStatus(t('已在浏览器中打开，请选好账号后回到这里'))
       else if (p?.phase === 'fallback') setNeedsRedirect(Boolean(p.needsRedirect))
+      else if (p?.phase === 'hint') setHint(p.message)
       else if (p?.phase === 'code') { setCode(p.userCode); setUri(p.verificationUri) }
       else if (p?.phase === 'status') setStatus(p.message)
       else if (p?.phase === 'error') { setPhase('error'); setError(p.message) }
@@ -2281,7 +2284,10 @@ function AuthDialog(props: {
                     <p className="auth-status">{status || t('等待授权…')}</p>
                   </>
                 ) : (
-                  <p className="auth-status">{status || t('已在浏览器中打开，请选好账号后回到这里')}</p>
+                  <>
+                    <p className="auth-status">{status || t('已在浏览器中打开，请选好账号后回到这里')}</p>
+                    {hint && <p className="auth-hint">{t(hint)}</p>}
+                  </>
                 )}
               </div>
             )}
@@ -2394,6 +2400,7 @@ function PlayerNameField(props: { value: string; onCommit: (v: string) => void }
   const [draft, setDraft] = useState(props.value)
   const [error, setError] = useState<string | null>(null)
   const [needsRedirect, setNeedsRedirect] = useState(false)
+  const [hint, setHint] = useState<string | null>(null)
 
   useEffect(() => { setDraft(props.value) }, [props.value])
 

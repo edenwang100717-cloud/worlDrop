@@ -212,7 +212,7 @@ function offlineUuid(name) {
  * 回环地址（loopback）是 RFC 8252 对桌面应用的标准做法，比内嵌网页安全，
  * 也不用在应用里碰用户密码。
  */
-async function signInBrowser(clientId, { onProgress, onUrl, shouldStop, timeoutMs = 300000 } = {}) {
+async function signInBrowser(clientId, { onProgress, onUrl, onHint, shouldStop, timeoutMs = 300000 } = {}) {
   const http = require('node:http')
   const verifier = base64url(crypto.randomBytes(32))
   const challenge = base64url(crypto.createHash('sha256').update(verifier).digest())
@@ -244,10 +244,12 @@ async function signInBrowser(clientId, { onProgress, onUrl, shouldStop, timeoutM
   try {
     const code = await new Promise((resolve, reject) => {
       let settled = false
+      let hint = null
       const finish = (fn, arg) => {
         if (settled) return
         settled = true
         clearInterval(timer)
+        clearTimeout(hint)
         done()
         fn(arg)
       }
@@ -286,6 +288,10 @@ div{text-align:center}h1{font-size:20px;margin:0 0 8px}p{color:#5b6375;margin:0}
 
       onUrl?.(url)
       onProgress?.('等待浏览器授权')
+      // 90 秒还没回调，多半是 Azure 里没配这个地址，给一句提示（不终止）
+      hint = setTimeout(() => {
+        onHint?.('如果浏览器停在 redirect_uri 错误页，说明 Azure 里还没登记 http://localhost/callback')
+      }, 90000)
     })
 
     onProgress?.('正在换取访问令牌')
