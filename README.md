@@ -2,7 +2,7 @@
 
 把一个模组 / 光影拖进"世界"卡片，启动器自己搞定版本、加载器、下载、启动。
 
-当前进度：**M2 拖完能直接进游戏**
+当前版本：**0.3.0** · 只发布 macOS 版（未签名）
 
 ## 现在真的能用的
 
@@ -122,6 +122,10 @@ electron/main.cjs     主进程：worlds 存储、zip 嗅探、Modrinth 客户�
 electron/preload.cjs  contextBridge 暴露的最小 API
 src/App.tsx           界面 + 拖拽逻辑
 src/styles.css        全部样式
+src/i18n.ts           中英文案（中文原文当 key）
+electron/mc/          版本清单、下载、安装、启动、Java、NBT、JARMeta 等
+brand/                worlDrop 品牌资产
+brand-skindrop/       skinDrop 品牌资产
 build.mjs             esbuild 打包 renderer（不用 vite，见下）
 scripts/shot.mjs      Playwright 端到端 + 截图
 spike/install.mjs     最小原版安装器（1.20.1，58 库 + 3600 素材，94 秒）
@@ -148,7 +152,16 @@ mc/                   spike 装出来的共享 assets/libraries
 
 ## 下一步
 
-1. Forge / NeoForge 加载器
-2. 按版本自动下载 JDK（现在依赖系统 Java，1.20.1 找不到 17 会回退到 21）
-3. changeset 撤销 + 崩溃诊断（拖 40 个模组必崩，需要一键回退到能玩的状态）
-4. 新世界预生成存档，消除"第一次要手动创建"这一下
+1. **皮肤**：拖入 `.skin` / PNG → 粉色蔓延选中世界 → 自动装 CustomSkinLoader 并把皮肤写到
+   `CustomSkinLoader/LocalSkin/skins/<玩家名>.png`（技术验证已通过，功能未实现）
+2. **skinDrop**：独立的网页版皮肤编辑器，导出 `.skin` 容器给 worlDrop 使用
+3. Windows 版（暂缓，先做完 macOS）
+4. 代码签名 + 公证，去掉"已损坏"提示
+5. 下载页（`site/`）
+
+## 已知限制
+
+- 未签名，首次打开需要在"隐私与安全性"里点"仍要打开"
+- 皮肤功能尚未接入（品牌资产已在 `brand-skindrop/`）
+- 正版登录需要自备 Microsoft 应用 ID
+- 只测过 macOS，Windows 版未经完整验证
