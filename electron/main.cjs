@@ -1964,42 +1964,25 @@ function publicAccount(account) {
     authCancelled = false
 
     try {
-      // 先走浏览器授权（用户只需要在浏览器里选账号），失败再退回设备码
-      let account = null
-      let fallbackReason = null
-
-      try {
-        const res = await auth.signInBrowser(clientId, {
-          onProgress: (message) => send({ phase: 'status', message }),
-          onUrl: (url) => {
-            send({ phase: 'browser', url })
-            shell.openExternal(url)
-          },
-          onHint: (message) => send({ phase: 'hint', message }),
-          shouldStop: () => authCancelled,
-        })
-        account = res.account
-      } catch (e) {
-        if (e?.code === 'cancelled') throw e
-        // 回环地址没在 Azure 里注册时，退回设备码让用户仍然能登录
-        fallbackReason = String(e?.message || e)
-        send({
-          phase: 'fallback',
-          message: fallbackReason,
-          needsRedirect: e?.code === 'redirect_not_registered',
-        })
-        const res = await auth.signIn(clientId, {
-          onProgress: (message) => send({ phase: 'status', message }),
-          onDeviceCode: (dc) => send({
+      // 用设备码 + 预填链接：浏览器自动打开、代码已填好，用户只需选账号。
+      // 好处是完全不依赖 Azure 的重定向地址配置（那段配置最容易出错）。
+      const res = await auth.signIn(clientId, {
+        onProgress: (message) => send({ phase: 'status', message }),
+        onDeviceCode: (dc) => {
+          // verification_uri 是 https://www.microsoft.com/link，带上 otc 参数会把代码自动填好
+          const link = `${dc.verificationUri}?otc=${encodeURIComponent(dc.userCode)}`
+          send({
             phase: 'code',
             userCode: dc.userCode,
             verificationUri: dc.verificationUri,
+            link,
             expiresIn: dc.expiresIn,
-          }),
-          shouldStop: () => authCancelled,
-        })
-        account = res.account
-      }
+          })
+          shell.openExternal(link)
+        },
+        shouldStop: () => authCancelled,
+      })
+      const account = res.account
       await writeSettings({ ...settings, msClientId: clientId, account })
       send({ phase: 'done' })
       return { account: publicAccount(account) }

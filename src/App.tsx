@@ -1774,6 +1774,8 @@ function NewWorldDialog(props: {
   const [error, setError] = useState<string | null>(null)
   const [needsRedirect, setNeedsRedirect] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
+  const [link, setLink] = useState<string | null>(null)
+  const [showCode, setShowCode] = useState(false)
   const ref = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -2203,13 +2205,15 @@ function AuthDialog(props: {
   const [error, setError] = useState<string | null>(null)
   const [needsRedirect, setNeedsRedirect] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
+  const [link, setLink] = useState<string | null>(null)
+  const [showCode, setShowCode] = useState(false)
 
   useEffect(() => {
     const off = wd.auth.onProgress((p: any) => {
       if (p?.phase === 'browser') setStatus(t('已在浏览器中打开，请选好账号后回到这里'))
       else if (p?.phase === 'fallback') setNeedsRedirect(Boolean(p.needsRedirect))
       else if (p?.phase === 'hint') setHint(p.message)
-      else if (p?.phase === 'code') { setCode(p.userCode); setUri(p.verificationUri) }
+      else if (p?.phase === 'code') { setCode(p.userCode); setUri(p.verificationUri); setLink(p.link || null) }
       else if (p?.phase === 'status') setStatus(p.message)
       else if (p?.phase === 'error') { setPhase('error'); setError(p.message) }
       else if (p?.phase === 'cancelled') setPhase('idle')
@@ -2274,14 +2278,22 @@ function AuthDialog(props: {
               <div className="auth-wait">
                 {code ? (
                   <>
-                    <p className="auth-code-label">{t('浏览器没打开？手动输入此代码')}</p>
-                    <div className="auth-code">{code}</div>
-                    {uri && (
-                      <button className="ghost small" onClick={() => wd.openExternal(uri)}>
-                        {tf('打开 {0}', uri.replace('https://', ''))}
-                      </button>
-                    )}
+                    <p className="auth-code-label">{t('已打开浏览器，选好账号即可')}</p>
                     <p className="auth-status">{status || t('等待授权…')}</p>
+                    <button
+                      className="ghost small"
+                      onClick={() => setShowCode((v) => !v)}
+                    >
+                      {t('浏览器没打开？')}
+                    </button>
+                    {showCode && (
+                      <>
+                        <div className="auth-code">{code}</div>
+                        <p className="auth-hint">
+                          {t('在浏览器打开 microsoft.com/link 并输入上面的代码')}
+                        </p>
+                      </>
+                    )}
                   </>
                 ) : (
                   <>
@@ -2401,6 +2413,8 @@ function PlayerNameField(props: { value: string; onCommit: (v: string) => void }
   const [error, setError] = useState<string | null>(null)
   const [needsRedirect, setNeedsRedirect] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
+  const [link, setLink] = useState<string | null>(null)
+  const [showCode, setShowCode] = useState(false)
 
   useEffect(() => { setDraft(props.value) }, [props.value])
 
