@@ -2278,21 +2278,12 @@ function AuthDialog(props: {
               <div className="auth-wait">
                 {code ? (
                   <>
-                    <p className="auth-status">{status || t('已打开浏览器，选好账号即可')}</p>
-                    <button
-                      className="ghost small"
-                      onClick={() => setShowCode((v) => !v)}
-                    >
-                      {t('浏览器没打开？')}
+                    <p className="auth-code-label">{t('在浏览器里输入这个代码')}</p>
+                    <div className="auth-code">{code}</div>
+                    <p className="auth-status">{status || t('等待授权…')}</p>
+                    <button className="ghost small" onClick={() => wd.openExternal(uri || 'https://www.microsoft.com/link')}>
+                      {t('打开登录页')}
                     </button>
-                    {showCode && (
-                      <>
-                        <div className="auth-code">{code}</div>
-                        <p className="auth-hint">
-                          {t('在浏览器打开 microsoft.com/link 并输入上面的代码')}
-                        </p>
-                      </>
-                    )}
                   </>
                 ) : (
                   <>

@@ -1964,27 +1964,30 @@ function publicAccount(account) {
     authCancelled = false
 
     try {
-      // 首选：回环地址 + PKCE，浏览器授权完自动回到应用，用户不用输任何代码。
-      // 回环地址没在 Azure 里登记时，自动退回设备码（需要手输一次）。
+      // 设备码是当前唯一能稳定走通的流程：Azure 里没登记回环地址时，
+      // 回环方案会被微软拒掉（redirect_uri 无效），所以默认走设备码。
+      // 想试回环（免输码）：启动应用时设 WD_LOOPBACK=1。
+      const useLoopback = process.env.WD_LOOPBACK === '1'
       let account = null
-      try {
-        const res = await auth.signInBrowser(clientId, {
-          onProgress: (message) => send({ phase: 'status', message }),
-          onUrl: (url) => {
-            send({ phase: 'browser', url })
-            shell.openExternal(url)
-          },
-          shouldStop: () => authCancelled,
-        })
-        account = res.account
-      } catch (e) {
-        if (e?.code === 'cancelled') throw e
-        send({
-          phase: 'fallback',
-          message: String(e?.message || e),
-          needsRedirect: e?.code === 'redirect_not_registered',
-        })
 
+      if (useLoopback) {
+        try {
+          const res = await auth.signInBrowser(clientId, {
+            onProgress: (message) => send({ phase: 'status', message }),
+            onUrl: (url) => {
+              send({ phase: 'browser', url })
+              shell.openExternal(url)
+            },
+            shouldStop: () => authCancelled,
+          })
+          account = res.account
+        } catch (e) {
+          if (e?.code === 'cancelled') throw e
+          send({ phase: 'fallback', message: String(e?.message || e), needsRedirect: e?.code === 'redirect_not_registered' })
+        }
+      }
+
+      if (!account) {
         const res = await auth.signIn(clientId, {
           onProgress: (message) => send({ phase: 'status', message }),
           onDeviceCode: (dc) => {
@@ -1994,7 +1997,7 @@ function publicAccount(account) {
               verificationUri: dc.verificationUri,
               expiresIn: dc.expiresIn,
             })
-            // 只打开不带参数的页面：带 ?otc= 会自动提交，微软那边会报第一方应用错误
+            // 不带 ?otc=：带参数会走微软的自动提交通道，报第一方应用错误
             shell.openExternal(dc.verificationUri)
           },
           shouldStop: () => authCancelled,
