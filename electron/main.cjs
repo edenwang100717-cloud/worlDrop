@@ -2023,8 +2023,13 @@ function publicAccount(account) {
         })
         account = res.account
       } catch (e) {
-        // 窗口因为微软报错被收起时，不算用户取消，直接降级
-        if (e?.code === 'cancelled' && !loginWindowError) throw e
+        // 只有「授权这一步没走通」才降级到设备码。
+        // 登录已经成功、只是后面被 Mojang 拒掉（403）时，必须把真实原因告诉用户，
+        // 否则用户会莫名其妙看到一个验证码，以为又要登录一次。
+        const authStageErrors = new Set(['browser', 'redirect_not_registered', 'timeout'])
+        const shouldFallback = authStageErrors.has(e?.code) || loginWindowError === 'redirect_uri'
+        if (!shouldFallback) throw e
+        if (e?.code === 'cancelled') throw e
         send({
           phase: 'fallback',
           message: String(e?.message || e),
