@@ -1964,25 +1964,43 @@ function publicAccount(account) {
     authCancelled = false
 
     try {
-      // 用设备码 + 预填链接：浏览器自动打开、代码已填好，用户只需选账号。
-      // 好处是完全不依赖 Azure 的重定向地址配置（那段配置最容易出错）。
-      const res = await auth.signIn(clientId, {
-        onProgress: (message) => send({ phase: 'status', message }),
-        onDeviceCode: (dc) => {
-          // verification_uri 是 https://www.microsoft.com/link，带上 otc 参数会把代码自动填好
-          const link = `${dc.verificationUri}?otc=${encodeURIComponent(dc.userCode)}`
-          send({
-            phase: 'code',
-            userCode: dc.userCode,
-            verificationUri: dc.verificationUri,
-            link,
-            expiresIn: dc.expiresIn,
-          })
-          shell.openExternal(link)
-        },
-        shouldStop: () => authCancelled,
-      })
-      const account = res.account
+      // 首选：回环地址 + PKCE，浏览器授权完自动回到应用，用户不用输任何代码。
+      // 回环地址没在 Azure 里登记时，自动退回设备码（需要手输一次）。
+      let account = null
+      try {
+        const res = await auth.signInBrowser(clientId, {
+          onProgress: (message) => send({ phase: 'status', message }),
+          onUrl: (url) => {
+            send({ phase: 'browser', url })
+            shell.openExternal(url)
+          },
+          shouldStop: () => authCancelled,
+        })
+        account = res.account
+      } catch (e) {
+        if (e?.code === 'cancelled') throw e
+        send({
+          phase: 'fallback',
+          message: String(e?.message || e),
+          needsRedirect: e?.code === 'redirect_not_registered',
+        })
+
+        const res = await auth.signIn(clientId, {
+          onProgress: (message) => send({ phase: 'status', message }),
+          onDeviceCode: (dc) => {
+            send({
+              phase: 'code',
+              userCode: dc.userCode,
+              verificationUri: dc.verificationUri,
+              expiresIn: dc.expiresIn,
+            })
+            // 只打开不带参数的页面：带 ?otc= 会自动提交，微软那边会报第一方应用错误
+            shell.openExternal(dc.verificationUri)
+          },
+          shouldStop: () => authCancelled,
+        })
+        account = res.account
+      }
       await writeSettings({ ...settings, msClientId: clientId, account })
       send({ phase: 'done' })
       return { account: publicAccount(account) }
