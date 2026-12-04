@@ -150,9 +150,18 @@ mc/                   spike 装出来的共享 assets/libraries
 - **pnpm 不跑 postinstall**：Electron 二进制要手动补，见上面的 `ensure-electron.mjs`。
 - **Electron 45 移除了 `File.path`**：拖拽取路径必须走 `webUtils.getPathForFile`（preload 里）。
 
+## 正版登录现状
+
+微软账号登录已经打通：应用内弹窗加载微软登录页，用户输入账号密码即可完成授权，
+之后的 Xbox Live / XSTS 两步都正常。
+
+最后一步 `login_with_xbox` 目前返回 `403 Invalid app registration` —— 这是**应用 ID 还在
+Mojang 审核中**，与代码无关。审核通过后不需要改任何代码，同一处登录即可使用。
+
 ## 下一步
 
-1. **皮肤**：拖入 `.skin` / PNG → 粉色蔓延选中世界 → 自动装 CustomSkinLoader 并把皮肤写到
+1. 等 Mojang 审核通过（应用 ID 已提交）
+2. **皮肤**：拖入 `.skin` / PNG → 粉色蔓延选中世界 → 自动装 CustomSkinLoader 并把皮肤写到
    `CustomSkinLoader/LocalSkin/skins/<玩家名>.png`（技术验证已通过，功能未实现）
 2. **skinDrop**：独立的网页版皮肤编辑器，导出 `.skin` 容器给 worlDrop 使用
 3. Windows 版（暂缓，先做完 macOS）
