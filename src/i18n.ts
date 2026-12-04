@@ -46,6 +46,11 @@ const en: Record<string, string> = {
   '加入所选世界': 'Add to the selected world',
   '加载器自动选择': 'The loader is chosen for you',
   '取消': 'Cancel',
+  '移除这个模组？': 'Remove this mod?',
+  '「{0}」移除后，如果其它模组依赖它，这个世界可能启动失败或崩溃移除的文件会放进该世界的 .trash 目录，可以找回':
+    'After removing "{0}", other mods that depend on it may make this world fail to start or crash. The file is moved to the world\'s .trash folder and can be restored.',
+  '移除': 'Remove',
+
   '请在登录窗口里输入微软账号': 'Enter your Microsoft account in the sign-in window',
 
   '在浏览器里输入这个代码': 'Enter this code in your browser',
@@ -71,7 +76,7 @@ const en: Record<string, string> = {
     'Sign-in opens in your browser — just pick an account, no code to type',
   '浏览器没打开？手动输入此代码': "Browser didn't open? Enter this code manually",
   '已在浏览器中打开，请选好账号后回到这里': 'Opened in your browser — come back once you have picked an account',
-  '浏览器登录需要先在 Azure 里加一个重定向地址：http://localhost（平台选「移动和桌面应用程序」）。加了之后就能直接登录，不用输代码':
+  '浏览器登录需要先在 Azure 里加一个重定向地址：http://localhost（平台选「移动和桌面应用程序」）加了之后就能直接登录，不用输代码':
     'Browser sign-in needs a redirect URI registered in Azure: http://localhost (platform: Mobile and desktop applications). After that, no code is needed',
 
   '下次启动生效': 'Applies on next launch',

@@ -95,6 +95,7 @@ export default function App() {
   const [tray, setTray] = useState<{ world: World; rect: DOMRect } | null>(null)
   const [dragItem, setDragItem] = useState<{ worldId: string; filename: string; bucket: string; title: string } | null>(null)
   const [trashHot, setTrashHot] = useState(false)
+  const [askRemove, setAskRemove] = useState<{ worldId: string; filename: string; bucket: string; title: string } | null>(null)
   const trayTimer = useRef<number | null>(null)
 
   const push = useCallback((text: string, kind: 'ok' | 'err' = 'ok') => {
@@ -722,11 +723,7 @@ export default function App() {
     trayTimer.current = window.setTimeout(() => setTray(null), 220)
   }
 
-  const removeDragged = async () => {
-    if (!dragItem) return
-    const item = dragItem
-    setDragItem(null)
-    setTrashHot(false)
+  const removeItemNow = async (item: { worldId: string; filename: string; bucket: string; title: string }) => {
     try {
       const res = await wd.worlds.removeItem({
         worldId: item.worldId, filename: item.filename, bucket: item.bucket,
@@ -741,6 +738,14 @@ export default function App() {
     } catch (e: any) {
       push(cleanErr(e), 'err')
     }
+  }
+
+  const removeDragged = async () => {
+    if (!dragItem) return
+    const item = dragItem
+    setDragItem(null)
+    setTrashHot(false)
+    await removeItemNow(item)
   }
 
   const forceInstall = async () => {
@@ -1058,6 +1063,7 @@ export default function App() {
             e.dataTransfer.setData('text/plain', item.filename)
           }}
           onDragEnd={() => { setDragItem(null); setTrashHot(false) }}
+          onAskRemove={(item) => setAskRemove(item)}
         />
       )}
 
@@ -1323,6 +1329,16 @@ export default function App() {
             </button>
           </div>
         </div>
+      )}
+
+      {askRemove && (
+        <ConfirmDialog
+          title={t('移除这个模组？')}
+          body={tf('「{0}」移除后，如果其它模组依赖它，这个世界可能启动失败或崩溃移除的文件会放进该世界的 .trash 目录，可以找回', askRemove.title)}
+          confirmLabel={t('移除')}
+          onCancel={() => setAskRemove(null)}
+          onConfirm={async () => { const it = askRemove; setAskRemove(null); await removeItemNow(it) }}
+        />
       )}
 
       {renaming && (
@@ -2301,7 +2317,7 @@ function AuthDialog(props: {
 
             {needsRedirect && (
               <div className="auth-error">
-                {t('浏览器登录需要先在 Azure 里加一个重定向地址：http://localhost（平台选「移动和桌面应用程序」）。加了之后就能直接登录，不用输代码')}
+                {t('浏览器登录需要先在 Azure 里加一个重定向地址：http://localhost（平台选「移动和桌面应用程序」）加了之后就能直接登录，不用输代码')}
               </div>
             )}
 
@@ -2623,6 +2639,7 @@ function ModTray(props: {
   onLeave: () => void
   onDragStart: (item: { worldId: string; filename: string; bucket: string; title: string }, e: React.DragEvent) => void
   onDragEnd: () => void
+  onAskRemove?: (item: { worldId: string; filename: string; bucket: string; title: string }) => void
 }) {
   const items = [
     ...props.world.mods.map((m) => ({ ...m, bucket: 'mods' })),
@@ -2677,6 +2694,20 @@ function ModTray(props: {
                   onClick={(e) => { e.stopPropagation(); props.onMove!(item, 'down') }} title={t('下移')}>↓</button>
               </span>
             )}
+            <button
+              draggable={false}
+              className="tray-remove"
+              title={t('移除')}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation()
+                props.onAskRemove?.({
+                  worldId: props.world.id, filename: item.filename, bucket: item.bucket, title: item.title,
+                })
+              }}
+            >
+              ✕
+            </button>
             <button
               draggable={false}
               className={`tray-toggle ${item.enabled === false ? 'off' : ''}`}
