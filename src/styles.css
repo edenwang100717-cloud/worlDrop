@@ -1791,14 +1791,16 @@ select {
   white-space: nowrap;
 }
 
-/* 托盘每行的移除按钮 */
+/* 托盘每行的移除按钮：和右侧圆点同尺寸、同基线 */
 .tray-remove {
+  all: unset;
   flex: none;
+  box-sizing: border-box;
   width: 18px;
   height: 18px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
   color: var(--muted);
   font-size: 11px;
   line-height: 1;
