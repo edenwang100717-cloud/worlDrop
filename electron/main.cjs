@@ -1953,6 +1953,30 @@ function publicAccount(account) {
     return next.msClientId
   })
 
+  let loginWindow = null
+  let loginWindowClosed = false
+
+  function openLoginWindow(url) {
+    if (loginWindow && !loginWindow.isDestroyed()) { loginWindow.loadURL(url); return loginWindow }
+    loginWindow = new BrowserWindow({
+      width: 520,
+      height: 720,
+      title: '登录 Microsoft',
+      parent: BrowserWindow.getFocusedWindow() || undefined,
+      autoHideMenuBar: true,
+      show: true,
+      webPreferences: { nodeIntegration: false, contextIsolation: true, partition: 'persist:mslogin' },
+    })
+    loginWindow.loadURL(url)
+    loginWindow.on('closed', () => { loginWindow = null; loginWindowClosed = true })
+    return loginWindow
+  }
+
+  function closeLoginWindow() {
+    try { if (loginWindow && !loginWindow.isDestroyed()) loginWindow.close() } catch {}
+    loginWindow = null
+  }
+
   ipcMain.handle('wd:auth:start', async (event, clientIdOverride) => {
     const settings = await readSettings()
     const clientId = String(clientIdOverride || builtinClientId() || settings.msClientId || '').trim()
@@ -1964,30 +1988,29 @@ function publicAccount(account) {
     authCancelled = false
 
     try {
-      // 设备码是当前唯一能稳定走通的流程：Azure 里没登记回环地址时，
-      // 回环方案会被微软拒掉（redirect_uri 无效），所以默认走设备码。
-      // 想试回环（免输码）：启动应用时设 WD_LOOPBACK=1。
-      const useLoopback = process.env.WD_LOOPBACK === '1'
+      // 在应用内的窗口里打开微软登录页：用户直接输账号密码，
+      // 授权完窗口自动关闭，不用记代码、也不用到浏览器之间来回切。
       let account = null
-
-      if (useLoopback) {
-        try {
-          const res = await auth.signInBrowser(clientId, {
-            onProgress: (message) => send({ phase: 'status', message }),
-            onUrl: (url) => {
-              send({ phase: 'browser', url })
-              shell.openExternal(url)
-            },
-            shouldStop: () => authCancelled,
-          })
-          account = res.account
-        } catch (e) {
-          if (e?.code === 'cancelled') throw e
-          send({ phase: 'fallback', message: String(e?.message || e), needsRedirect: e?.code === 'redirect_not_registered' })
-        }
+      try {
+        const res = await auth.signInBrowser(clientId, {
+          onProgress: (message) => send({ phase: 'status', message }),
+          onUrl: (url) => {
+            send({ phase: 'embedded' })
+            openLoginWindow(url)
+          },
+          shouldStop: () => authCancelled || loginWindowClosed,
+        })
+        account = res.account
+      } catch (e) {
+        if (e?.code === 'cancelled') throw e
+        send({ phase: 'fallback', message: String(e?.message || e), needsRedirect: e?.code === 'redirect_not_registered' })
+      } finally {
+        closeLoginWindow()
       }
 
       if (!account) {
+        authCancelled = false
+        loginWindowClosed = false
         const res = await auth.signIn(clientId, {
           onProgress: (message) => send({ phase: 'status', message }),
           onDeviceCode: (dc) => {

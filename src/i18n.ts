@@ -46,6 +46,8 @@ const en: Record<string, string> = {
   '加入所选世界': 'Add to the selected world',
   '加载器自动选择': 'The loader is chosen for you',
   '取消': 'Cancel',
+  '请在登录窗口里输入微软账号': 'Enter your Microsoft account in the sign-in window',
+
   '在浏览器里输入这个代码': 'Enter this code in your browser',
   '打开登录页': 'Open sign-in page',
 

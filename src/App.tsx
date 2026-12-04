@@ -1776,6 +1776,7 @@ function NewWorldDialog(props: {
   const [hint, setHint] = useState<string | null>(null)
   const [link, setLink] = useState<string | null>(null)
   const [showCode, setShowCode] = useState(false)
+  const [embedded, setEmbedded] = useState(false)
   const ref = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -2207,10 +2208,12 @@ function AuthDialog(props: {
   const [hint, setHint] = useState<string | null>(null)
   const [link, setLink] = useState<string | null>(null)
   const [showCode, setShowCode] = useState(false)
+  const [embedded, setEmbedded] = useState(false)
 
   useEffect(() => {
     const off = wd.auth.onProgress((p: any) => {
       if (p?.phase === 'browser') setStatus(t('已在浏览器中打开，请选好账号后回到这里'))
+      else if (p?.phase === 'embedded') { setStatus(t('请在登录窗口里输入微软账号')); setEmbedded(true) }
       else if (p?.phase === 'fallback') setNeedsRedirect(Boolean(p.needsRedirect))
       else if (p?.phase === 'hint') setHint(p.message)
       else if (p?.phase === 'code') { setCode(p.userCode); setUri(p.verificationUri); setLink(p.link || null) }
@@ -2276,7 +2279,9 @@ function AuthDialog(props: {
 
             {phase === 'waiting' && (
               <div className="auth-wait">
-                {code ? (
+                {embedded ? (
+                  <p className="auth-status">{status || t('请在登录窗口里输入微软账号')}</p>
+                ) : code ? (
                   <>
                     <p className="auth-code-label">{t('在浏览器里输入这个代码')}</p>
                     <div className="auth-code">{code}</div>
@@ -2414,6 +2419,7 @@ function PlayerNameField(props: { value: string; onCommit: (v: string) => void }
   const [hint, setHint] = useState<string | null>(null)
   const [link, setLink] = useState<string | null>(null)
   const [showCode, setShowCode] = useState(false)
+  const [embedded, setEmbedded] = useState(false)
 
   useEffect(() => { setDraft(props.value) }, [props.value])
 
