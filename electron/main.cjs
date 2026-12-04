@@ -1955,6 +1955,7 @@ function publicAccount(account) {
 
   let loginWindow = null
   let loginWindowClosed = false
+  let loginWindowError = null
 
   function openLoginWindow(url) {
     if (loginWindow && !loginWindow.isDestroyed()) { loginWindow.loadURL(url); return loginWindow }
@@ -1969,6 +1970,20 @@ function publicAccount(account) {
     })
     loginWindow.loadURL(url)
     loginWindow.on('closed', () => { loginWindow = null; loginWindowClosed = true })
+
+    // 微软的错误页不会自己关，检测到就立刻收起窗口，交给设备码兜底
+    loginWindow.webContents.on('did-finish-load', async () => {
+      try {
+        const text = await loginWindow.webContents.executeJavaScript('document.body.innerText')
+        if (/redirect_uri'? is not valid/i.test(text)) {
+          loginWindowError = 'redirect_uri'
+          closeLoginWindow()
+        } else if (/first party application/i.test(text)) {
+          loginWindowError = 'first_party'
+          closeLoginWindow()
+        }
+      } catch {}
+    })
     return loginWindow
   }
 
@@ -1991,6 +2006,7 @@ function publicAccount(account) {
       // 在应用内的窗口里打开微软登录页：用户直接输账号密码，
       // 授权完窗口自动关闭，不用记代码、也不用到浏览器之间来回切。
       let account = null
+      loginWindowError = null
       try {
         const res = await auth.signInBrowser(clientId, {
           onProgress: (message) => send({ phase: 'status', message }),
@@ -2002,8 +2018,13 @@ function publicAccount(account) {
         })
         account = res.account
       } catch (e) {
-        if (e?.code === 'cancelled') throw e
-        send({ phase: 'fallback', message: String(e?.message || e), needsRedirect: e?.code === 'redirect_not_registered' })
+        // 窗口因为微软报错被收起时，不算用户取消，直接降级
+        if (e?.code === 'cancelled' && !loginWindowError) throw e
+        send({
+          phase: 'fallback',
+          message: String(e?.message || e),
+          needsRedirect: loginWindowError === 'redirect_uri' || e?.code === 'redirect_not_registered',
+        })
       } finally {
         closeLoginWindow()
       }
