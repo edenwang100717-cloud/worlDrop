@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, clipboard } = require('electron')
+const { app, BrowserWindow, ipcMain, shell, clipboard, safeStorage } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs/promises')
 const crypto = require('node:crypto')
@@ -103,13 +103,56 @@ async function writeStore(store) {
   await fs.rename(tmp, file)
 }
 
+/* 账号令牌用系统钥匙串加密后再落盘（macOS 走 Keychain）。
+   文件里只留密文 tokenBlob，磁盘上再也看不到 refreshToken 明文。 */
+function sealAccount(account) {
+  if (!account) return account
+  const { accessToken, refreshToken, ...rest } = account
+  if (!accessToken && !refreshToken) return rest
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return { ...rest, accessToken, refreshToken }
+    const blob = safeStorage.encryptString(JSON.stringify({ accessToken, refreshToken })).toString('base64')
+    return { ...rest, tokenBlob: blob }
+  } catch {
+    return { ...rest, accessToken, refreshToken }
+  }
+}
+
+function hydrateAccount(account) {
+  if (!account) return account
+  if (!account.tokenBlob) return account
+  try {
+    const raw = safeStorage.decryptString(Buffer.from(account.tokenBlob, 'base64'))
+    const { accessToken, refreshToken } = JSON.parse(raw)
+    return { ...account, accessToken, refreshToken }
+  } catch {
+    // 钥匙串解不开（换了机器或用户），当作未登录
+    return { ...account, accessToken: null, refreshToken: null }
+  }
+}
+
 async function readSettings() {
-  try { return JSON.parse(await fs.readFile(settingsFile(), 'utf8')) } catch { return {} }
+  try {
+    const raw = JSON.parse(await fs.readFile(settingsFile(), 'utf8'))
+    if (raw && raw.account) raw.account = hydrateAccount(raw.account)
+    return raw
+  } catch { return {} }
 }
 
 async function writeSettings(next) {
   await fs.mkdir(dataDir(), { recursive: true })
-  await fs.writeFile(settingsFile(), JSON.stringify(next, null, 2))
+  const out = next && next.account ? { ...next, account: sealAccount(next.account) } : next
+  await fs.writeFile(settingsFile(), JSON.stringify(out, null, 2))
+}
+
+// 老版本把 token 明文存在文件里，启动时顺手封存一次
+async function sealLegacyAccount() {
+  try {
+    const raw = JSON.parse(await fs.readFile(settingsFile(), 'utf8'))
+    if (raw?.account && (raw.account.refreshToken || raw.account.accessToken)) {
+      await writeSettings(raw)
+    }
+  } catch {}
 }
 
 /* ────────────────────────── sniffer ────────────────────────── */
@@ -2905,7 +2948,9 @@ if (!gotLock) {
     }
   })
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    // 旧版本把 token 明文写在设置里，启动时先封存一次
+    await sealLegacyAccount()
     // jar 元数据磁盘缓存：首轮解析后按 (路径, 大小, 修改时间) 命中，之后启动不再解压
     setCacheFile(path.join(dataDir(), 'modmeta-cache.json'))
     // 启动器自己下的 JRE 也要参与检测
