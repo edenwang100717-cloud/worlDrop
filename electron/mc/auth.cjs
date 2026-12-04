@@ -227,6 +227,21 @@ function offlineUuid(name) {
  * 回环地址（loopback）是 RFC 8252 对桌面应用的标准做法，比内嵌网页安全，
  * 也不用在应用里碰用户密码。
  */
+let debugLog = null
+function logAuth(line) {
+  try {
+    if (!debugLog) {
+      const path = require('node:path')
+      const os = require('node:os')
+      const fs = require('node:fs')
+      const dir = path.join(os.homedir(), 'Library', 'Application Support', 'worlddrop')
+      fs.mkdirSync(dir, { recursive: true })
+      debugLog = path.join(dir, 'auth-debug.log')
+    }
+    require('node:fs').appendFileSync(debugLog, `${new Date().toISOString()} ${line}\n`)
+  } catch {}
+}
+
 async function signInBrowser(clientId, { onProgress, onUrl, onHint, shouldStop, timeoutMs = 300000 } = {}) {
   const http = require('node:http')
   const verifier = base64url(crypto.randomBytes(32))
@@ -237,10 +252,12 @@ async function signInBrowser(clientId, { onProgress, onUrl, onHint, shouldStop, 
   const server = http.createServer()
   await new Promise((resolve, reject) => {
     server.once('error', reject)
-    server.listen(0, '127.0.0.1', resolve)
+    // 不指定 host：同时监听 IPv4 和 IPv6，避免 localhost 解析到 ::1 时连不上
+    server.listen(0, resolve)
   })
   const port = server.address().port
   const redirectUri = `http://localhost:${port}/callback`
+  logAuth(`start: port=${port} redirect=${redirectUri} client=${clientId}`)
 
   const url = `${AUTHORIZE_URL}?${new URLSearchParams({
     client_id: clientId,
@@ -274,6 +291,7 @@ div{text-align:center}h1{font-size:20px;margin:0 0 8px}p{color:#5b6375;margin:0}
 <div><h1>${title}</h1><p>${detail}</p></div>`
 
       server.on('request', (req, res) => {
+        logAuth(`callback hit: ${req.url}`)
         const u = new URL(req.url, `http://localhost:${port}`)
         if (u.pathname !== '/callback') { res.writeHead(404).end(); return }
         const err = u.searchParams.get('error')

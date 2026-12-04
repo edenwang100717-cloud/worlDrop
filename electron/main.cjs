@@ -1974,7 +1974,12 @@ function publicAccount(account) {
     // 微软的错误页不会自己关，检测到就立刻收起窗口，交给设备码兜底
     loginWindow.webContents.on('did-finish-load', async () => {
       try {
+        const url = loginWindow.webContents.getURL()
         const text = await loginWindow.webContents.executeJavaScript('document.body.innerText')
+        require('node:fs').appendFileSync(
+          require('node:path').join(app.getPath('userData'), 'auth-debug.log'),
+          `${new Date().toISOString()} window: ${url.slice(0, 120)} | ${String(text).replace(/\s+/g, ' ').slice(0, 160)}\n`,
+        )
         if (/redirect_uri'? is not valid/i.test(text)) {
           loginWindowError = 'redirect_uri'
           closeLoginWindow()
