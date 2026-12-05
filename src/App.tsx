@@ -2286,9 +2286,10 @@ function AuthDialog(props: {
             <p className="dialog-note">{tf('已登录：{0}', props.account.name)}</p>
             <div className="dialog-actions">
               <button className="ghost" onClick={props.onClose}>{t('关闭')}</button>
-              <button className="danger-btn" onClick={async () => { await props.onSignOut(); props.onClose() }}>
-                {t('退出登录')}
-              </button>
+              <HoldButton
+                label={t('退出登录')}
+                onComplete={async () => { await props.onSignOut(); props.onClose() }}
+              />
             </div>
           </>
         ) : (
