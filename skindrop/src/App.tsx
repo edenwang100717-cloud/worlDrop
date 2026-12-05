@@ -48,8 +48,6 @@ function PartBox(props: {
   box: Box
   picked: { part: string; face: FaceKey } | null
   editing: { part: string; face: FaceKey } | null
-  onPick: (part: string, face: FaceKey) => void
-  onOpen: (part: string, face: FaceKey) => void
 }) {
   const { box } = props
   const W = box.w * UNIT
@@ -97,8 +95,6 @@ function PartBox(props: {
             style={faceStyle(f.key)}
             data-part={box.id}
             data-face={f.key}
-            onClick={(e) => { e.stopPropagation(); props.onPick(box.id, f.key) }}
-            onDoubleClick={(e) => { e.stopPropagation(); props.onOpen(box.id, f.key) }}
             title={`${box.label} · ${f.label}`}
           />
         )
@@ -148,7 +144,18 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
       y: r.y + dx * 0.5,
     }))
   }
-  const onPointerUp = () => { drag.current = null }
+  const onPointerUp = (e: React.PointerEvent) => {
+    const d = drag.current
+    drag.current = null
+    if (!d || d.moved) return
+    // 没拖动就是一次点击：用命中测试找出点在哪个面上
+    const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('.face') as HTMLElement | null
+    const partId = hit?.dataset.part
+    const faceKey = hit?.dataset.face as FaceKey | undefined
+    if (!partId || !faceKey) return
+    setPicked({ part: partId, face: faceKey })
+    setEditingFace({ part: partId, face: faceKey })
+  }
 
   const part = picked ? PARTS.find((p) => p.id === picked.part) : null
   const face = picked ? FACES.find((f) => f.key === picked.face) : null
@@ -174,22 +181,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
             }}
           >
             {PARTS.map((b) => (
-              <PartBox
-                key={b.id}
-                box={b}
-                picked={picked}
-                editing={editingFace}
-                onPick={(part, face) => {
-                  if (drag.current?.moved) return
-                  setPicked({ part, face })
-                  setEditingFace({ part, face })
-                }}
-                onOpen={(part, face) => {
-                  if (drag.current?.moved) return
-                  setPicked({ part, face })
-                  setEditingFace({ part, face })
-                }}
-              />
+              <PartBox key={b.id} box={b} picked={picked} editing={editingFace} />
             ))}
           </div>
 
