@@ -420,7 +420,7 @@ body{
 .skin-tile.picking{cursor:pointer}
 .skin-tile.picked{outline:2px solid rgba(214,76,134,.6);outline-offset:-2px}
 .pick-veil{position:absolute;inset:0;z-index:3;border-radius:inherit}
-.skin-tile.picking .card-actions{z-index:6;top:40px}  /* 选中模式下给右上角的勾选圈让位 */
+.skin-tile.picking .card-actions{display:none}  /* 全选期间不显示编辑/删除 */
 .pick-check{
   position:absolute;top:10px;right:10px;z-index:4;
   width:20px;height:20px;border-radius:50%;
