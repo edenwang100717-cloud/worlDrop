@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 declare const __APP_VERSION__: string
 declare global {
@@ -17,70 +17,207 @@ declare global {
   }
 }
 
-type Part = { id: string; label: string; x: number; y: number; w: number; h: number }
-type View = { id: string; label: string; parts: Part[] }
+/** 白模各部位，单位是「像素」，1 像素 = 4px 屏幕尺寸 */
+type Box = { id: string; label: string; w: number; h: number; d: number; x: number; y: number }
 
-/** 六个视角的白模，坐标基于 96×168 的画布 */
-const VIEWS: View[] = [
-  {
-    id: 'front', label: '正面',
-    parts: [
-      { id: 'head', label: '头', x: 32, y: 2, w: 32, h: 32 },
-      { id: 'body', label: '躯干', x: 32, y: 36, w: 32, h: 46 },
-      { id: 'armL', label: '左臂', x: 15, y: 36, w: 15, h: 46 },
-      { id: 'armR', label: '右臂', x: 66, y: 36, w: 15, h: 46 },
-      { id: 'legL', label: '左腿', x: 32, y: 84, w: 15, h: 46 },
-      { id: 'legR', label: '右腿', x: 49, y: 84, w: 15, h: 46 },
-    ],
-  },
-  {
-    id: 'back', label: '背面',
-    parts: [
-      { id: 'head', label: '头', x: 32, y: 2, w: 32, h: 32 },
-      { id: 'body', label: '躯干', x: 32, y: 36, w: 32, h: 46 },
-      { id: 'armL', label: '左臂', x: 66, y: 36, w: 15, h: 46 },
-      { id: 'armR', label: '右臂', x: 15, y: 36, w: 15, h: 46 },
-      { id: 'legL', label: '左腿', x: 49, y: 84, w: 15, h: 46 },
-      { id: 'legR', label: '右腿', x: 32, y: 84, w: 15, h: 46 },
-    ],
-  },
-  {
-    id: 'left', label: '左侧',
-    parts: [
-      { id: 'head', label: '头', x: 32, y: 2, w: 32, h: 32 },
-      { id: 'body', label: '躯干', x: 40, y: 36, w: 16, h: 46 },
-      { id: 'armL', label: '左臂', x: 22, y: 36, w: 16, h: 46 },
-      { id: 'legL', label: '左腿', x: 40, y: 84, w: 16, h: 46 },
-    ],
-  },
-  {
-    id: 'right', label: '右侧',
-    parts: [
-      { id: 'head', label: '头', x: 32, y: 2, w: 32, h: 32 },
-      { id: 'body', label: '躯干', x: 40, y: 36, w: 16, h: 46 },
-      { id: 'armR', label: '右臂', x: 58, y: 36, w: 16, h: 46 },
-      { id: 'legR', label: '右腿', x: 40, y: 84, w: 16, h: 46 },
-    ],
-  },
-  {
-    id: 'top', label: '顶部',
-    parts: [
-      { id: 'head', label: '头顶', x: 32, y: 22, w: 32, h: 32 },
-      { id: 'body', label: '肩部', x: 22, y: 58, w: 52, h: 22 },
-      { id: 'armL', label: '左臂', x: 6, y: 58, w: 14, h: 22 },
-      { id: 'armR', label: '右臂', x: 76, y: 58, w: 14, h: 22 },
-    ],
-  },
-  {
-    id: 'bottom', label: '底部',
-    parts: [
-      { id: 'legL', label: '左脚', x: 32, y: 46, w: 15, h: 42 },
-      { id: 'legR', label: '右脚', x: 49, y: 46, w: 15, h: 42 },
-      { id: 'armL', label: '左手', x: 12, y: 46, w: 14, h: 30 },
-      { id: 'armR', label: '右手', x: 70, y: 46, w: 14, h: 30 },
-    ],
-  },
+const PARTS: Box[] = [
+  { id: 'head', label: '头', w: 8, h: 8, d: 8, x: 0, y: -16 },
+  { id: 'body', label: '躯干', w: 8, h: 12, d: 4, x: 0, y: -8 },
+  { id: 'armL', label: '左臂', w: 4, h: 12, d: 4, x: -6, y: -8 },
+  { id: 'armR', label: '右臂', w: 4, h: 12, d: 4, x: 6, y: -8 },
+  { id: 'legL', label: '左腿', w: 4, h: 12, d: 4, x: -2, y: 4 },
+  { id: 'legR', label: '右腿', w: 4, h: 12, d: 4, x: 2, y: 4 },
 ]
+
+const FACES = [
+  { key: 'front', label: '正面' },
+  { key: 'back', label: '背面' },
+  { key: 'left', label: '左侧' },
+  { key: 'right', label: '右侧' },
+  { key: 'top', label: '顶部' },
+  { key: 'bottom', label: '底部' },
+] as const
+
+type FaceKey = typeof FACES[number]['key']
+
+const UNIT = 9 // 1 像素 = 9px（白模整体约 290px 高）
+
+/** 一个立方体部位：六个面各自可以点 */
+function PartBox(props: {
+  box: Box
+  picked: { part: string; face: FaceKey } | null
+  onPick: (part: string, face: FaceKey) => void
+}) {
+  const { box } = props
+  const W = box.w * UNIT
+  const H = box.h * UNIT
+  const D = box.d * UNIT
+
+  const faceStyle = (key: FaceKey): React.CSSProperties => {
+    const base: React.CSSProperties = { position: 'absolute', left: '50%', top: '50%' }
+    switch (key) {
+      case 'front':
+        return { ...base, width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2, transform: `translateZ(${D / 2}px)` }
+      case 'back':
+        return { ...base, width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2, transform: `rotateY(180deg) translateZ(${D / 2}px)` }
+      case 'right':
+        return { ...base, width: D, height: H, marginLeft: -D / 2, marginTop: -H / 2, transform: `rotateY(90deg) translateZ(${W / 2}px)` }
+      case 'left':
+        return { ...base, width: D, height: H, marginLeft: -D / 2, marginTop: -H / 2, transform: `rotateY(-90deg) translateZ(${W / 2}px)` }
+      case 'top':
+        return { ...base, width: W, height: D, marginLeft: -W / 2, marginTop: -D / 2, transform: `rotateX(90deg) translateZ(${H / 2}px)` }
+      case 'bottom':
+        return { ...base, width: W, height: D, marginLeft: -W / 2, marginTop: -D / 2, transform: `rotateX(-90deg) translateZ(${H / 2}px)` }
+    }
+  }
+
+  return (
+    <div
+      className="part3d"
+      style={{
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        width: W,
+        height: H,
+        marginLeft: -W / 2,
+        marginTop: -H / 2,
+        transform: `translate3d(${box.x * UNIT}px, ${box.y * UNIT}px, 0)`,
+        transformStyle: 'preserve-3d',
+      }}
+    >
+      {FACES.map((f) => {
+        const on = props.picked?.part === box.id && props.picked?.face === f.key
+        return (
+          <div
+            key={f.key}
+            className={`face ${on ? 'on' : ''}`}
+            style={faceStyle(f.key)}
+            data-part={box.id}
+            data-face={f.key}
+            onClick={(e) => { e.stopPropagation(); props.onPick(box.id, f.key) }}
+            title={`${box.label} · ${f.label}`}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+/** 3D 白模编辑器：双指滑动转动，点面选中 */
+function SkinEditor(props: { skin: Skin; onClose: () => void }) {
+  const [rot, setRot] = useState({ x: -4, y: -18 })
+  const [picked, setPicked] = useState<{ part: string; face: FaceKey } | null>(null)
+  const sceneRef = useRef<HTMLDivElement | null>(null)
+
+  // macOS 触控板双指滑动 = wheel 事件：横向转 Y 轴，纵向转 X 轴
+  useEffect(() => {
+    const el = sceneRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      setRot((r) => ({
+        x: Math.max(-80, Math.min(80, r.x - e.deltaY * 0.25)),
+        y: r.y + e.deltaX * 0.25,
+      }))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
+  // 鼠标拖拽也能转（触控板之外的备用）
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const onPointerDown = (e: React.PointerEvent) => {
+    drag.current = { x: e.clientX, y: e.clientY, moved: false }
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!drag.current) return
+    const dx = e.clientX - drag.current.x
+    const dy = e.clientY - drag.current.y
+    if (Math.abs(dx) + Math.abs(dy) > 4) drag.current.moved = true
+    drag.current.x = e.clientX
+    drag.current.y = e.clientY
+    setRot((r) => ({
+      x: Math.max(-80, Math.min(80, r.x - dy * 0.5)),
+      y: r.y + dx * 0.5,
+    }))
+  }
+  const onPointerUp = () => { drag.current = null }
+
+  const part = picked ? PARTS.find((p) => p.id === picked.part) : null
+  const face = picked ? FACES.find((f) => f.key === picked.face) : null
+
+  return (
+    <div className="editor">
+      <header className="bar">
+        <button className="back" onClick={props.onClose}>← 返回</button>
+        <div className="spacer" />
+        <span className="hint">{props.skin.name} · {props.skin.model === 'slim' ? '纤细（Alex）' : '经典（Steve）'}</span>
+      </header>
+
+      <div className="editor-body">
+        <div className="scene" ref={sceneRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
+          <div
+            className="model"
+            style={{ transform: `rotateX(${rot.x}deg) rotateY(${rot.y}deg)` }}
+          >
+            {PARTS.map((b) => (
+              <PartBox key={b.id} box={b} picked={picked} onPick={(part, face) => {
+                if (drag.current?.moved) return
+                setPicked({ part, face })
+              }} />
+            ))}
+          </div>
+
+          <div className="scene-tip">双指滑动转动 · 点一个面选中</div>
+          <div className="scene-actions">
+            <button className="ghost" onClick={() => setRot({ x: -4, y: -18 })}>回到正面</button>
+          </div>
+        </div>
+
+        <aside className="inspector">
+          <h3>正在编辑</h3>
+          {picked && part && face ? (
+            <>
+              <div className="picked-big">
+                <strong>{part.label}</strong>
+                <span>{face.label}</span>
+              </div>
+              <p className="lead">这个面接下来会展开成像素格子，画笔、取色、撤销都在那儿。</p>
+            </>
+          ) : (
+            <p className="lead">转到想改的那一面，点一下选中。白色是空白皮肤。</p>
+          )}
+
+          <div className="parts-list">
+            {PARTS.map((b) => (
+              <div key={b.id} className="parts-group">
+                <span className="parts-view">{b.label}</span>
+                <div className="parts-row">
+                  {FACES.map((f) => {
+                    const on = picked?.part === b.id && picked?.face === f.key
+                    return (
+                      <button
+                        key={f.key}
+                        className={`chip ${on ? 'on' : ''}`}
+                        onClick={() => setPicked({ part: b.id, face: f.key })}
+                      >
+                        {f.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p className="todo">画布还没接上。选中的面暂时只是高亮。</p>
+        </aside>
+      </div>
+    </div>
+  )
+}
 
 type Skin = {
   id: string
@@ -107,85 +244,7 @@ function Logo({ size = 22 }: { size?: number }) {
   )
 }
 
-/** 六视图编辑器：白模 + 点部位选中要编辑的面 */
-function SkinEditor(props: {
-  skin: Skin
-  onClose: () => void
-}) {
-  const [picked, setPicked] = useState<{ view: string; part: Part } | null>(null)
-
-  return (
-    <div className="editor">
-      <header className="bar">
-        <button className="back" onClick={props.onClose}>← 返回</button>
-        <div className="spacer" />
-        <span className="hint">{props.skin.name} · {props.skin.model === 'slim' ? '纤细（Alex）' : '经典（Steve）'}</span>
-      </header>
-
-      <div className="editor-body">
-        <div className="views">
-          {VIEWS.map((v) => (
-            <figure className="view" key={v.id}>
-              <div className="view-canvas">
-                <svg viewBox="0 0 96 134" width="100%" height="100%">
-                  {v.parts.map((part) => {
-                    const on = picked?.view === v.id && picked?.part.id === part.id
-                    return (
-                      <rect
-                        key={part.id}
-                        x={part.x} y={part.y} width={part.w} height={part.h} rx="3"
-                        className={`part ${on ? 'on' : ''}`}
-                        onClick={() => setPicked({ view: v.id, part })}
-                      />
-                    )
-                  })}
-                </svg>
-              </div>
-              <figcaption>{v.label}</figcaption>
-            </figure>
-          ))}
-        </div>
-
-        <aside className="inspector">
-          <h3>编辑哪个面</h3>
-          <p className="lead">点左边的白模选中部位，或者直接点下面的列表。</p>
-
-          <div className="parts-list">
-            {VIEWS.map((v) => (
-              <div key={v.id} className="parts-group">
-                <span className="parts-view">{v.label}</span>
-                <div className="parts-row">
-                  {v.parts.map((part) => {
-                    const on = picked?.view === v.id && picked?.part.id === part.id
-                    return (
-                      <button
-                        key={part.id}
-                        className={`chip ${on ? 'on' : ''}`}
-                        onClick={() => setPicked({ view: v.id, part })}
-                      >
-                        {part.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="picked">
-            {picked
-              ? <>已选：{picked.view ? VIEWS.find((v) => v.id === picked.view)!.label : ''} · {picked.part.label}</>
-              : '还没选面'}
-          </div>
-
-          <p className="todo">画布还没接上。选中的面接下来会变成可以涂像素的格子。</p>
-        </aside>
-      </div>
-    </div>
-  )
-}
-
-/** 皮肤卡片的占位预览：按 64×32 的比例拼一个人形，等真画布做好再替换 */
+/** 皮肤卡片的占位预览/** 皮肤卡片的占位预览：按 64×32 的比例拼一个人形，等真画布做好再替换 */
 function SkinPreview({ hue, slim }: { hue: number; slim: boolean }) {
   return (
     <div className={`preview ${slim ? 'slim' : ''}`} style={{ ['--h' as any]: hue }}>
