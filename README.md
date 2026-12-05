@@ -83,7 +83,8 @@ Apple Developer 账号做签名和公证。
 
 ## 自己做一个版本
 
-代码是 MIT 协议的，fork 下来随便改、自己打包、自己发布，不需要问。
+代码使用 **PolyForm Noncommercial 1.0.0**：个人使用、学习、研究、非营利都可以；**不能用于商业目的**。
+想商用请联系作者。改完自己打包发布是允许的，前提同样是非商业。
 
 ```bash
 git clone https://github.com/edenwang100717-cloud/worlDrop.git

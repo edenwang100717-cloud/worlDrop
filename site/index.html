@@ -64,7 +64,7 @@
     font-weight:600;margin:0 0 18px;
   }
   .hero h1 em{font-style:normal;color:var(--accent-ink)}
-  .hero p{font-size:clamp(15px,1.6vw,18px);color:var(--muted);margin:0 auto 34px;max-width:620px}
+  .hero p{font-size:clamp(15px,1.6vw,18px);color:var(--muted);margin:0 auto 34px;max-width:680px;text-wrap:pretty}
   .cta{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
   .btn{
     display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 26px;border-radius:999px;
@@ -248,15 +248,15 @@ section[id]{scroll-margin-top:72px}
         <defs><linearGradient id="g2" x1="3" y1="2" x2="21" y2="22"><stop stop-color="#8ef0a0"/><stop offset="1" stop-color="#3fae6a"/></linearGradient></defs>
       </svg>
     </div>
-    <h1 data-reveal style="--i:1">把模组拖进世界，<br><em>其余的交给它</em></h1>
-    <p data-reveal style="--i:2">模组、光影、资源包、整合包、存档 —— 拖到世界卡片上就行。版本、加载器、依赖、光影栈，启动器自己决定。</p>
+    <h1 data-reveal style="--i:1">模组拖到世界卡片上<br><em>就能玩</em></h1>
+    <p data-reveal style="--i:2">worlDrop 是 macOS 上的 Minecraft 启动器。模组、光影、资源包、整合包、存档，拖到世界卡片上，它会自己判断版本、装加载器、补依赖。</p>
     <div class="cta" data-reveal style="--i:3">
       <a class="btn primary" href="https://github.com/edenwang100717-cloud/worlDrop/releases/latest">
         下载 worlDrop
       </a>
       <a class="btn ghost" href="#how">看看怎么用</a>
     </div>
-    <div class="meta" data-reveal style="--i:4">macOS 12+ · Apple Silicon / Intel · 126 MB · 尚未签名</div>
+    <div class="meta" data-reveal style="--i:4">macOS 12 以上 · Apple Silicon 与 Intel · 126 MB · 未签名</div>
 
     <div class="stage" data-reveal="scale" style="--i:5">
       <div class="card-mock" id="heroCard">
@@ -270,8 +270,8 @@ section[id]{scroll-margin-top:72px}
 
   <section id="how" class="wrap">
     <div class="kicker" data-reveal>怎么用</div>
-    <h2 data-reveal style="--i:1">一步，就一步</h2>
-    <p class="lead" data-reveal style="--i:2">没有「新建实例」「选择游戏目录」「拖入 mods 文件夹」。世界卡片就是拖放目标。</p>
+    <h2 data-reveal style="--i:1">装模组的顺序</h2>
+    <p class="lead" data-reveal style="--i:2">不用新建实例，也不用手动找 mods 文件夹。</p>
 
     <div class="demo" id="demo" data-reveal>
       <div class="demo-inner">
@@ -284,92 +284,84 @@ section[id]{scroll-margin-top:72px}
     </div>
 
     <div class="rows" style="margin-top:34px">
-      <div class="row" data-reveal><span class="n">01</span><div><strong>先建一个世界</strong><span>选一个游戏版本（默认最新），从空世界开始。</span></div></div>
-      <div class="row" data-reveal style="--i:1"><span class="n">02</span><div><strong>把文件拖上去</strong><span>模组、光影、资源包、整合包、存档，拖什么它都认。</span></div></div>
-      <div class="row" data-reveal style="--i:2"><span class="n">03</span><div><strong>点运行</strong><span>缺什么它自己下，下载校验 sha512，装不下的会提示你。</span></div></div>
+      <div class="row" data-reveal><span class="n">01</span><div><strong>先建一个世界</strong><span>选个游戏版本，默认是最新的。</span></div></div>
+      <div class="row" data-reveal style="--i:1"><span class="n">02</span><div><strong>把文件拖上去</strong><span>模组、光影、资源包、整合包、存档都认。</span></div></div>
+      <div class="row" data-reveal style="--i:2"><span class="n">03</span><div><strong>点运行</strong><span>缺的依赖它自己下，下完校验 sha512。</span></div></div>
     </div>
   </section>
 
   <section class="wrap">
-    <div class="kicker" data-reveal>为什么不一样</div>
-    <h2 data-reveal style="--i:1">加载器、依赖、光影栈<br>都不用你选</h2>
-    <p class="lead" data-reveal style="--i:2">第一个拖进去的模组决定这个世界的加载器。之后的依赖冲突、多个模组抢同一个前置，都在后台处理完。</p>
+    <div class="kicker" data-reveal>它自己判断</div>
+    <h2 data-reveal style="--i:1">加载器、依赖、光影<br>你不用选</h2>
+    <p class="lead" data-reveal style="--i:2">第一个拖进去的模组决定世界的加载器。之后装的东西都按这个世界的版本和加载器过滤。</p>
 
     <div class="grid three">
-      <div class="tile" data-reveal><div class="ico">1</div><h3>加载器自动识别</h3><p>Fabric、Forge、NeoForge，从模组元数据里读出来，不用选。</p></div>
-      <div class="tile" data-reveal style="--i:1"><div class="ico">2</div><h3>依赖自动补齐</h3><p>缺 Fabric API、缺前置库，装模组的时候一起下好。</p></div>
-      <div class="tile" data-reveal style="--i:2"><div class="ico">3</div><h3>光影自动配栈</h3><p>装光影时自动带上 Iris 和 Sodium，版本冲突按兼容表挑。</p></div>
+      <div class="tile" data-reveal><div class="ico">1</div><h3>加载器</h3><p>从模组元数据里读出来，Fabric、Forge、NeoForge 自动区分。</p></div>
+      <div class="tile" data-reveal style="--i:1"><div class="ico">2</div><h3>依赖</h3><p>缺 Fabric API、缺前置库，装模组时一起下。</p></div>
+      <div class="tile" data-reveal style="--i:2"><div class="ico">3</div><h3>光影</h3><p>装光影时自动带上 Iris 和 Sodium，版本不兼容会挑一个能用的。</p></div>
     </div>
   </section>
 
   <section class="wrap">
-    <div class="kicker" data-reveal>世界可以带走</div>
-    <h2 data-reveal style="--i:1">打包整个世界，发给朋友</h2>
-    <p class="lead" data-reveal style="--i:2">模组、光影、配置、存档全在一个 zip 里。对方把包拖进启动器，世界原样出现。</p>
+    <div class="kicker" data-reveal>打包</div>
+    <h2 data-reveal style="--i:1">把世界打成 zip 发给朋友</h2>
+    <p class="lead" data-reveal style="--i:2">模组、配置、存档都打进去。对方拖进启动器，世界就出现在列表里。</p>
 
     <div class="grid two">
       <div class="tile" data-reveal>
         <h3>打包</h3>
-        <p>右下角全选 → 打包，生成带版本号的 zip，并告诉你文件大小。删世界也进了回收站，误删能捞回来。</p>
+        <p>右下角全选，然后打包，生成一个 zip 并显示文件大小。删掉的世界会进回收站，能捞回来。</p>
       </div>
       <div class="tile" data-reveal style="--i:1">
         <h3>导入</h3>
-        <p>拖入别人分享的包会拆成多个世界。存档导入还会扫描官方启动器和 Prism / MultiMC / HMCL 的目录。</p>
+        <p>拖入别人分享的包会拆成多个世界。导入存档时会扫官方启动器和 Prism、MultiMC、HMCL 的目录。</p>
       </div>
-    </div>
-  </section>
-
-  <section class="wrap">
-    <div class="quote" data-reveal="scale">
-      以前帮同学装模组，要截图一步步教他找文件夹。<br>
-      现在我只发一句：把文件拖到那个方块上。
-      <small>—— 一个把「找目录」这件事彻底删掉的启动器</small>
     </div>
   </section>
 
   <section class="wrap">
     <div class="kicker" data-reveal>正版</div>
-    <h2 data-reveal style="--i:1">用微软账号登录，<br>进正版服务器</h2>
-    <p class="lead" data-reveal style="--i:2">点登录，应用里弹出微软的登录页，输账号密码即可。凭据用系统钥匙串加密保存，磁盘上只有密文。</p>
+    <h2 data-reveal style="--i:1">用微软账号登录</h2>
+    <p class="lead" data-reveal style="--i:2">点登录会弹出微软的登录页，输账号密码。拿到的令牌用系统钥匙串加密，磁盘上只有密文。</p>
 
     <div class="req">
-      <div class="tile" data-reveal><h3>系统</h3><p>macOS 12 Monterey 或更高，Apple Silicon / Intel 均可。</p></div>
-      <div class="tile" data-reveal style="--i:1"><h3>Java</h3><p>17 及以上会自动下载到启动器自己的目录，不动系统环境。</p></div>
-      <div class="tile" data-reveal style="--i:2"><h3>游戏本体</h3><p>不包含、也不分发 Minecraft。需要你自己的账号。</p></div>
+      <div class="tile" data-reveal><h3>系统</h3><p>macOS 12 或更高，Apple Silicon 与 Intel 都能用。</p></div>
+      <div class="tile" data-reveal style="--i:1"><h3>Java</h3><p>17 以上会自动下到启动器自己的目录，不动系统里的 Java。</p></div>
+      <div class="tile" data-reveal style="--i:2"><h3>游戏本体</h3><p>不包含 Minecraft，也不分发。需要自己的账号。</p></div>
     </div>
 
     <div class="rows" style="margin-top:34px">
-      <div class="row" data-reveal><span class="n">!</span><div><strong>尚未代码签名</strong><span>首次打开若提示「已损坏」，在终端执行 <code>xattr -cr /Applications/worlDrop.app</code>，或到「系统设置 → 隐私与安全性」点「仍要打开」。</span></div></div>
+      <div class="row" data-reveal><span class="n">!</span><div><strong>尚未代码签名</strong><span>首次打开如果提示「已损坏」，在终端执行 <code>xattr -cr /Applications/worlDrop.app</code>，或者到系统设置的隐私与安全性里点「仍要打开」。</span></div></div>
       <div class="row" data-reveal style="--i:1"><span class="n">!</span><div><strong>Windows 版暂未发布</strong><span>当前只有 macOS 构建。</span></div></div>
-      <div class="row" data-reveal style="--i:2"><span class="n">!</span><div><strong>皮肤功能还在做</strong><span>离线换肤需要额外模组，正在接入中。</span></div></div>
+      <div class="row" data-reveal style="--i:2"><span class="n">!</span><div><strong>皮肤还不能换</strong><span>离线换肤要额外模组，还在做。</span></div></div>
     </div>
   </section>
 
   <section class="wrap" id="community">
     <div class="kicker" data-reveal>社区构建</div>
-    <h2 data-reveal style="--i:1">源码在这，随便改</h2>
-    <p class="lead" data-reveal style="--i:2">worlDrop 是 MIT 协议的。你可以 fork 下来改、自己打包、挂到自己的页面上发布——想改成什么样都行，不用问我。</p>
+    <h2 data-reveal style="--i:1">别人改的版本</h2>
+    <p class="lead" data-reveal style="--i:2">代码是非商业授权：自己用、改、重新打包发布都可以，但不能拿去卖或做成收费服务。改完之后可以提交到这里，我把名字和下载地址列在下面。</p>
 
     <div class="builds" id="builds"></div>
 
     <div class="warnbox" data-reveal>
-      <span class="warn-title">关于第三方构建的提醒</span>
-      启动器要处理微软账号令牌，被改过的版本可能偷走它。<b>只下载你信任的人发布的包</b>，并对一下 sha256。官方版本永远在 GitHub Releases，不在任何网盘或「高速下载」站。
+      <span class="warn-title">下载别人的版本前先看这段</span>
+      启动器要拿微软账号的令牌，改过的版本有可能把它发出去。<b>只下你信得过的人做的包</b>，下完对一下 sha256。官方版本只在 GitHub Releases，不在网盘和「高速下载」站。
     </div>
 
     <div class="rows" style="margin-top:26px">
-      <div class="row" data-reveal><span class="n">01</span><div><strong>fork 并改</strong><span>仓库是 <code class="inline">github.com/edenwang100717-cloud/worlDrop</code>，MIT 协议，商用也可以。</span></div></div>
-      <div class="row" data-reveal style="--i:1"><span class="n">02</span><div><strong>打包</strong><span><code class="inline">pnpm install</code> → <code class="inline">bash scripts/build-dmg.sh</code>，产物在 <code class="inline">build/</code>。要正式分发建议自己买 Apple 开发者证书签名，别用 ad-hoc。</span></div></div>
-      <div class="row" data-reveal style="--i:2"><span class="n">03</span><div><strong>来这儿挂个链接</strong><span>提一个 Issue（模板里填名称、说明、下载地址、对应版本），审核后出现在上面的列表里。</span></div></div>
+      <div class="row" data-reveal><span class="n">01</span><div><strong>拿到代码</strong><span>仓库在 <code class="inline">github.com/edenwang100717-cloud/worlDrop</code>。非商业用途随便改，商用要先联系我。</span></div></div>
+      <div class="row" data-reveal style="--i:1"><span class="n">02</span><div><strong>打包</strong><span><code class="inline">pnpm install</code>，然后 <code class="inline">bash scripts/build-dmg.sh</code>，产物在 <code class="inline">build/</code>。要公开发布的话自己买张 Apple 开发者证书签名，ad-hoc 签名别人打不开。</span></div></div>
+      <div class="row" data-reveal style="--i:2"><span class="n">03</span><div><strong>提交</strong><span>提个 Issue，模板里填名称、说明、源码、下载地址和对应版本。看过没问题就加到列表里。</span></div></div>
     </div>
   </section>
 
   <section class="wrap" style="text-align:center;padding-bottom:40px">
-    <h2 data-reveal>把第一个模组拖进去试试</h2>
-    <p class="lead" data-reveal style="--i:1;margin-inline:auto">不装也能先看：新建一个世界，拖一个 Sodium 进去，点运行。</p>
+    <h2 data-reveal>先建个世界试试</h2>
+    <p class="lead" data-reveal style="--i:1;margin-inline:auto">不装模组也能跑。建一个世界点运行，能进游戏就说明环境没问题。</p>
     <div class="cta" data-reveal style="--i:2">
       <a class="btn primary" href="https://github.com/edenwang100717-cloud/worlDrop/releases/latest">下载 worlDrop</a>
-      <a class="btn ghost" href="https://github.com/edenwang100717-cloud/worlDrop">在 GitHub 上看源码</a>
+      <a class="btn ghost" href="https://github.com/edenwang100717-cloud/worlDrop">看源码</a>
     </div>
   </section>
 </main>
@@ -428,7 +420,7 @@ section[id]{scroll-margin-top:72px}
   const host = document.getElementById('builds')
   if (host) {
     if (!COMMUNITY_BUILDS.length) {
-      host.innerHTML = '<div class="empty">还没有人发布。<br>改完源码、打好包，来提个 Issue 就能出现在这里。</div>'
+      host.innerHTML = '<div class="empty">目前还没有别人发布的版本。</div>'
     } else {
       host.innerHTML = COMMUNITY_BUILDS.map((b, i) => `
         <article class="build" data-reveal style="--i:${i + 3}">
