@@ -499,7 +499,6 @@ export default function App() {
   const [model, setModel] = useState<'classic' | 'slim'>('classic')
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const [newId, setNewId] = useState<string | null>(null)
 
   const push = useCallback((msg: string) => {
     setToast(msg)
@@ -515,8 +514,6 @@ export default function App() {
     try {
       const skin = await window.sd.skins.create({ name: name.trim(), model })
       setSkins((prev) => [skin, ...prev])
-      setNewId(skin.id)
-      window.setTimeout(() => setNewId((cur) => (cur === skin.id ? null : cur)), 700)
       setCreating(false)
       setName('')
       setModel('classic')
@@ -579,7 +576,7 @@ export default function App() {
 
           {skins.map((s) => (
             <div
-              className={`skin-tile ${newId === s.id ? 'is-new' : ''}`}
+              className="skin-tile"
               key={s.id}
               onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, skin: s }) }}
             >
