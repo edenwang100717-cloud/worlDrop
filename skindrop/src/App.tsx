@@ -20,13 +20,14 @@ declare global {
 /** 白模各部位，单位是「像素」，1 像素 = 4px 屏幕尺寸 */
 type Box = { id: string; label: string; w: number; h: number; d: number; x: number; y: number }
 
+// 坐标以模型左上角为原点，单位是皮肤像素；整体 16 宽 × 32 高
 const PARTS: Box[] = [
-  { id: 'head', label: '头', w: 8, h: 8, d: 8, x: 0, y: -16 },
-  { id: 'body', label: '躯干', w: 8, h: 12, d: 4, x: 0, y: -8 },
-  { id: 'armL', label: '左臂', w: 4, h: 12, d: 4, x: -6, y: -8 },
-  { id: 'armR', label: '右臂', w: 4, h: 12, d: 4, x: 6, y: -8 },
-  { id: 'legL', label: '左腿', w: 4, h: 12, d: 4, x: -2, y: 4 },
-  { id: 'legR', label: '右腿', w: 4, h: 12, d: 4, x: 2, y: 4 },
+  { id: 'head', label: '头', w: 8, h: 8, d: 8, x: 4, y: 0 },
+  { id: 'body', label: '躯干', w: 8, h: 12, d: 4, x: 4, y: 8 },
+  { id: 'armL', label: '左臂', w: 4, h: 12, d: 4, x: 0, y: 8 },
+  { id: 'armR', label: '右臂', w: 4, h: 12, d: 4, x: 12, y: 8 },
+  { id: 'legL', label: '左腿', w: 4, h: 12, d: 4, x: 4, y: 20 },
+  { id: 'legR', label: '右腿', w: 4, h: 12, d: 4, x: 8, y: 20 },
 ]
 
 const FACES = [
@@ -76,12 +77,10 @@ function PartBox(props: {
       className="part3d"
       style={{
         position: 'absolute',
-        left: '50%',
-        top: '50%',
+        left: 0,
+        top: 0,
         width: W,
         height: H,
-        marginLeft: -W / 2,
-        marginTop: -H / 2,
         transform: `translate3d(${box.x * UNIT}px, ${box.y * UNIT}px, 0)`,
         transformStyle: 'preserve-3d',
       }}
@@ -160,7 +159,11 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
         <div className="scene" ref={sceneRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
           <div
             className="model"
-            style={{ transform: `rotateX(${rot.x}deg) rotateY(${rot.y}deg)` }}
+            style={{
+              width: 16 * UNIT,
+              height: 32 * UNIT,
+              transform: `rotateX(${rot.x}deg) rotateY(${rot.y}deg)`,
+            }}
           >
             {PARTS.map((b) => (
               <PartBox key={b.id} box={b} picked={picked} onPick={(part, face) => {

@@ -176,10 +176,9 @@ body{
 }
 .scene:active{cursor:grabbing}
 .model{
-  position:relative;width:0;height:0;
+  position:relative;
   transform-style:preserve-3d;
   transition:transform .12s linear;
-  transform:translateZ(0);
 }
 .part3d{transform-style:preserve-3d}
 .face{
