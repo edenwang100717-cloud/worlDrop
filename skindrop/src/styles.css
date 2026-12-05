@@ -124,7 +124,7 @@ body{
   animation:pop .26s var(--ease-out);
 }
 @keyframes pop{from{transform:scale(.96) translateY(6px);opacity:0}}
-.dialog h3{margin:0;font-size:16px}
+.dialog h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
 .field{display:flex;flex-direction:column;gap:6px}
 .field > span{font-size:12px;color:var(--muted)}
 .field input{
@@ -294,7 +294,7 @@ body{
 /* 长按删除按钮 */
 .hold-btn{
   position:relative;height:34px;min-width:72px;padding:0 16px;border-radius:9px;
-  border:1px solid var(--line-strong);background:#fff;color:var(--text);
+  border:1px solid rgba(16,22,34,.14);background:#fff;color:#3a3f4b;
   font:inherit;font-size:13px;font-weight:500;cursor:pointer;overflow:hidden;
   transition:border-color .2s var(--ease-out);
 }
@@ -306,3 +306,6 @@ body{
 .hold-btn.full .hold-fill{background:#e2534b}
 .hold-btn .hold-text{position:relative;z-index:1}
 .hold-btn.holding .hold-text{color:#fff}
+
+/* 弹窗正文：和 worlDrop 一致 */
+.dialog-note{margin:0;font-size:12px;line-height:1.65;color:var(--muted)}
