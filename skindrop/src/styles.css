@@ -49,12 +49,16 @@ body{
 .stage-head h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.02em}
 .count{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
 
+/* 主页面固定三列（3 × 3 的网格） */
 .grid{
-  display:grid;grid-template-columns:repeat(auto-fill,380px);justify-content:center;gap:20px;
-  max-width:1400px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
+  max-width:1240px;margin:0 auto;
 }
-@media (max-width:980px){
-  .grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+@media (max-width:1000px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:680px){
+  .grid{grid-template-columns:minmax(0,1fr)}
 }
 
 /* 皮肤卡片 */
