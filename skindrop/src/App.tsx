@@ -121,8 +121,9 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       setRot((r) => ({
-        x: Math.max(-80, Math.min(80, r.x - e.deltaY * 0.25)),
-        y: r.y + e.deltaX * 0.25,
+        // 方向和手指滑动一致：往右划模型往右转，往下划低下头
+        x: Math.max(-80, Math.min(80, r.x + e.deltaY * 0.25)),
+        y: r.y - e.deltaX * 0.25,
       }))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
