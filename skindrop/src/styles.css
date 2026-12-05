@@ -293,7 +293,7 @@ body{
 
 /* 长按删除按钮 */
 .hold-btn{
-  position:relative;height:34px;padding:0 16px;border-radius:9px;
+  position:relative;height:34px;min-width:72px;padding:0 16px;border-radius:9px;
   border:1px solid var(--line-strong);background:#fff;color:var(--text);
   font:inherit;font-size:13px;font-weight:500;cursor:pointer;overflow:hidden;
   transition:border-color .2s var(--ease-out);

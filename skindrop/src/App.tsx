@@ -118,7 +118,7 @@ function PartBox(props: {
 
 /** 3D 白模编辑器：双指滑动转动，点面选中 */
 /** 长按才触发，和 worlDrop 删除世界的手感一致 */
-function HoldButton(props: { label: string; onComplete: () => void }) {
+function HoldButton(props: { label: string; title?: string; onComplete: () => void }) {
   const [holding, setHolding] = useState(false)
   const [full, setFull] = useState(false)
   const timer = useRef<number | null>(null)
@@ -131,6 +131,7 @@ function HoldButton(props: { label: string; onComplete: () => void }) {
   return (
     <button
       className={`hold-btn ${holding ? 'holding' : ''} ${full ? 'full' : ''}`}
+      title={props.title}
       onPointerDown={(e) => {
         try { e.currentTarget.setPointerCapture(e.pointerId) } catch {}
         setHolding(true)
@@ -510,11 +511,12 @@ export default function App() {
         <div className="overlay" onClick={() => setConfirmDelete(null)}>
           <div className="dialog" onClick={(e) => e.stopPropagation()}>
             <h3>删除皮肤</h3>
-            <p className="dialog-note">「{confirmDelete.name}」删除后无法恢复。按住下面的按钮 1.3 秒才会真正删除。</p>
+            <p className="dialog-note">「{confirmDelete.name}」及其中的像素数据将一并删除，此操作无法撤销</p>
             <div className="actions">
               <button className="ghost" onClick={() => setConfirmDelete(null)}>取消</button>
               <HoldButton
                 label="删除"
+                title="按住 1.3 秒删除"
                 onComplete={() => { const sk = confirmDelete; setConfirmDelete(null); remove(sk) }}
               />
             </div>
