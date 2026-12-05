@@ -275,3 +275,34 @@ body{
 }
 .round-btn:hover{background:var(--surface-2);transform:translateY(-1px)}
 .round-btn.on{background:var(--accent-soft);border-color:rgba(214,76,134,.45);color:var(--accent-ink)}
+
+/* 右键菜单 */
+.ctx-backdrop{position:fixed;inset:0;z-index:80}
+.ctx-menu{
+  position:fixed;z-index:81;min-width:148px;padding:6px;
+  background:#fff;border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 24px 50px -24px rgba(120,40,75,.5);
+  display:flex;flex-direction:column;animation:ctxIn .14s var(--ease-out);
+}
+@keyframes ctxIn{from{opacity:0;transform:scale(.96) translateY(-4px)}}
+.ctx-menu button{
+  text-align:left;padding:8px 12px;border:none;background:none;border-radius:8px;
+  font:inherit;font-size:13px;color:var(--text);cursor:pointer;
+}
+.ctx-menu button:hover{background:var(--surface-2)}
+
+/* 长按删除按钮 */
+.hold-btn{
+  position:relative;height:34px;padding:0 16px;border-radius:9px;
+  border:1px solid var(--line-strong);background:#fff;color:var(--text);
+  font:inherit;font-size:13px;font-weight:500;cursor:pointer;overflow:hidden;
+  transition:border-color .2s var(--ease-out);
+}
+.hold-btn .hold-fill{
+  position:absolute;inset:0;background:#d9483d;transform:scaleX(0);transform-origin:left center;
+  transition:transform 0s linear;
+}
+.hold-btn.holding .hold-fill{transform:scaleX(1);transition:transform 1.3s linear}
+.hold-btn.full .hold-fill{background:#e2534b}
+.hold-btn .hold-text{position:relative;z-index:1}
+.hold-btn.holding .hold-text{color:#fff}

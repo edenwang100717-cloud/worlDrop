@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('sd', {
   skins: {
     list: () => ipcRenderer.invoke('sd:skins:list'),
     create: (payload) => ipcRenderer.invoke('sd:skins:create', payload),
+    rename: (payload) => ipcRenderer.invoke('sd:skins:rename', payload),
     remove: (id) => ipcRenderer.invoke('sd:skins:remove', id),
   },
   settings: {

@@ -7,6 +7,7 @@ declare global {
       skins: {
         list: () => Promise<Skin[]>
         create: (p: { name: string; model: 'classic' | 'slim' }) => Promise<Skin>
+        rename: (p: { id: string; name: string }) => Promise<Skin>
         remove: (id: string) => Promise<boolean>
       }
       settings: {
@@ -116,6 +117,35 @@ function PartBox(props: {
 }
 
 /** 3D 白模编辑器：双指滑动转动，点面选中 */
+/** 长按才触发，和 worlDrop 删除世界的手感一致 */
+function HoldButton(props: { label: string; onComplete: () => void }) {
+  const [holding, setHolding] = useState(false)
+  const [full, setFull] = useState(false)
+  const timer = useRef<number | null>(null)
+  const done = useRef<number | null>(null)
+  const clear = () => {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null }
+    if (done.current) { clearTimeout(done.current); done.current = null }
+  }
+  useEffect(() => () => clear(), [])
+  return (
+    <button
+      className={`hold-btn ${holding ? 'holding' : ''} ${full ? 'full' : ''}`}
+      onPointerDown={(e) => {
+        try { e.currentTarget.setPointerCapture(e.pointerId) } catch {}
+        setHolding(true)
+        timer.current = window.setTimeout(() => setFull(true), 1300)
+        done.current = window.setTimeout(() => { setHolding(false); setFull(false); props.onComplete() }, 1600)
+      }}
+      onPointerUp={() => { clear(); setHolding(false); setFull(false) }}
+      onPointerLeave={() => { clear(); setHolding(false); setFull(false) }}
+    >
+      <span className="hold-fill" />
+      <span className="hold-text">{props.label}</span>
+    </button>
+  )
+}
+
 function SkinEditor(props: { skin: Skin; onClose: () => void }) {
   const HOME = { x: -4, y: -18 }
   const [rot, setRot] = useState(HOME)
@@ -309,6 +339,9 @@ export default function App() {
   const [booting, setBooting] = useState(true)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Skin | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; skin: Skin } | null>(null)
+  const [renaming, setRenaming] = useState<{ skin: Skin; value: string } | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<Skin | null>(null)
   const [name, setName] = useState('')
   const [model, setModel] = useState<'classic' | 'slim'>('classic')
   const [error, setError] = useState<string | null>(null)
@@ -332,6 +365,19 @@ export default function App() {
       setName('')
       setModel('classic')
       push(`已新建「${skin.name}」`)
+    } catch (e: any) {
+      setError(String(e?.message || e).replace(/^Error invoking remote method '[^']+':\s*/, '').replace(/^Error:\s*/, ''))
+    }
+  }
+
+  const doRename = async () => {
+    if (!renaming) return
+    setError(null)
+    try {
+      const next = await window.sd.skins.rename({ id: renaming.skin.id, name: renaming.value.trim() })
+      setSkins((prev) => prev.map((s) => (s.id === next.id ? next : s)))
+      setRenaming(null)
+      push(`已改名为「${next.name}」`)
     } catch (e: any) {
       setError(String(e?.message || e).replace(/^Error invoking remote method '[^']+':\s*/, '').replace(/^Error:\s*/, ''))
     }
@@ -376,14 +422,17 @@ export default function App() {
           </button>
 
           {skins.map((s) => (
-            <div className="skin-tile" key={s.id}>
+            <div
+              className="skin-tile"
+              key={s.id}
+              onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, skin: s }) }}
+            >
               <SkinPreview hue={s.hue} slim={s.model === 'slim'} />
               <div className="meta">
                 <strong>{s.name}</strong>
                 <span className="sub">{s.model === 'slim' ? '纤细（Alex）' : '经典（Steve）'}</span>
               </div>
               <button className="edit" onClick={() => setEditing(s)}>编辑</button>
-              <button className="del" title="删除" onClick={() => remove(s)}>✕</button>
             </div>
           ))}
         </div>
@@ -418,6 +467,56 @@ export default function App() {
             <div className="actions">
               <button className="ghost" onClick={() => setCreating(false)}>取消</button>
               <button className="primary" onClick={create}>创建</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {menu && (
+        <>
+          <div className="ctx-backdrop" onClick={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null) }} />
+          <div className="ctx-menu" style={{ left: menu.x, top: menu.y }}>
+            <button onClick={() => { const sk = menu.skin; setMenu(null); setEditing(sk) }}>编辑</button>
+            <button onClick={() => { setMenu(null); push('打包还没做') }}>打包</button>
+            <button onClick={() => { const sk = menu.skin; setMenu(null); setRenaming({ skin: sk, value: sk.name }) }}>重命名</button>
+            <button onClick={() => { const sk = menu.skin; setMenu(null); setConfirmDelete(sk) }}>删除</button>
+          </div>
+        </>
+      )}
+
+      {renaming && (
+        <div className="overlay" onClick={() => setRenaming(null)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <h3>重命名</h3>
+            <label className="field">
+              <span>名字</span>
+              <input
+                autoFocus
+                value={renaming.value}
+                onChange={(e) => setRenaming({ ...renaming, value: e.target.value })}
+                onKeyDown={(e) => { if (e.key === 'Enter') doRename() }}
+              />
+            </label>
+            {error && <div className="err">{error}</div>}
+            <div className="actions">
+              <button className="ghost" onClick={() => setRenaming(null)}>取消</button>
+              <button className="primary" onClick={doRename}>保存</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div className="overlay" onClick={() => setConfirmDelete(null)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <h3>删除皮肤</h3>
+            <p className="dialog-note">「{confirmDelete.name}」删除后无法恢复。按住下面的按钮 1.3 秒才会真正删除。</p>
+            <div className="actions">
+              <button className="ghost" onClick={() => setConfirmDelete(null)}>取消</button>
+              <HoldButton
+                label="删除"
+                onComplete={() => { const sk = confirmDelete; setConfirmDelete(null); remove(sk) }}
+              />
             </div>
           </div>
         </div>

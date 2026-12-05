@@ -85,6 +85,18 @@ ipcMain.handle('sd:skins:create', async (_e, { name, model }) => {
   return skin
 })
 
+ipcMain.handle('sd:skins:rename', async (_e, { id, name }) => {
+  const store = await readSkins()
+  const clean = String(name || '').trim()
+  if (!clean) throw new Error('名字不能为空')
+  if (store.skins.some((s) => s.id !== id && s.name === clean)) throw new Error('这个名字已经用过了')
+  const skin = store.skins.find((s) => s.id === id)
+  if (!skin) throw new Error('找不到这张皮肤')
+  skin.name = clean
+  await writeSkins(store)
+  return skin
+})
+
 ipcMain.handle('sd:skins:remove', async (_e, id) => {
   const store = await readSkins()
   store.skins = store.skins.filter((s) => s.id !== id)
