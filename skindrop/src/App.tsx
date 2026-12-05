@@ -735,8 +735,9 @@ export default function App() {
           className="pack-fab"
           onClick={() => { setPicking(true); setPicked(skins.map((s) => s.id)) }}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z" />
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M8 1.8l5.4 2.7v7L8 14.2 2.6 11.5v-7L8 1.8z" />
+            <path d="M2.6 4.5L8 7.2l5.4-2.7M8 7.2v7" />
           </svg>
           <span>全选</span>
         </button>
