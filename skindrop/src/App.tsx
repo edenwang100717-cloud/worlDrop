@@ -30,7 +30,7 @@ type Box = {
 // 坐标以模型左上角为原点，单位是皮肤像素；整体 16 宽 × 32 高
 // 摆成跑步姿势：四肢绕关节转开，被躯干挡住的内侧面也能点到
 const PARTS: Box[] = [
-  { id: 'head', label: '头', w: 8, h: 8, d: 8, x: 4, y: 0 },
+  { id: 'head', label: '头', w: 8, h: 8, d: 8, x: 4, y: 0, spread: { y: -3 } },
   { id: 'body', label: '躯干', w: 8, h: 12, d: 4, x: 4, y: 8 },
   { id: 'armL', label: '左臂', w: 4, h: 12, d: 4, x: 0, y: 8, spread: { x: -3 } },
   { id: 'armR', label: '右臂', w: 4, h: 12, d: 4, x: 12, y: 8, spread: { x: 3 } },
