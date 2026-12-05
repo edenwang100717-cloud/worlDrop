@@ -98,8 +98,8 @@ body{
 .figure .row{display:flex;align-items:flex-start;gap:2px}
 .figure .head{width:24px;height:24px;border-radius:5px;background:var(--skin);margin-bottom:2px}
 .figure .body{width:30px;height:34px;border-radius:4px;background:var(--skin)}
-.figure .arm{width:10px;height:34px;border-radius:3px;background:var(--skin)}
-.figure.slim .arm,.preview.slim .figure .arm{width:7px}
+.figure .arm{width:13px;height:34px;border-radius:3px;background:var(--skin)}
+.figure.slim .arm,.preview.slim .figure .arm{width:9px}
 .figure .legs{width:26px;height:32px;border-radius:3px;background:var(--skin);margin-top:2px}
 
 .del{
