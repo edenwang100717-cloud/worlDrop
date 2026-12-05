@@ -175,7 +175,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const onPointerDown = (e: React.PointerEvent) => {
     // 场景右下角的按钮不参与拖拽，否则 pointer capture 会吃掉它的 click
-    if ((e.target as HTMLElement).closest('.scene-actions')) return
+    if ((e.target as HTMLElement).closest('.scene-actions, .scene-corner')) return
     drag.current = { x: e.clientX, y: e.clientY, moved: false }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
@@ -215,22 +215,6 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
         <button className="back" onClick={props.onClose}>← 返回</button>
         <div className="spacer" />
         <span className="hint">{props.skin.name} · {props.skin.model === 'slim' ? '纤细（Alex）' : '经典（Steve）'}</span>
-        <button
-          className={`round-btn ${exploded ? 'on' : ''}`}
-          title={exploded ? t('收拢四肢') : t('展开四肢')}
-          aria-label={exploded ? t('收拢四肢') : t('展开四肢')}
-          onClick={() => setExploded((v) => !v)}
-        >
-          {exploded ? (
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-              <path d="M6.5 6.5 2.5 2.5M2.5 2.5h3.2M2.5 2.5v3.2M9.5 9.5l4 4M13.5 13.5h-3.2M13.5 13.5v-3.2" />
-            </svg>
-          ) : (
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-              <path d="M9.5 9.5 13.5 13.5M13.5 13.5h-3.2M13.5 13.5v-3.2M6.5 6.5 2.5 2.5M2.5 2.5h3.2M2.5 2.5v3.2" />
-            </svg>
-          )}
-        </button>
       </header>
 
       <div className="editor-body">
@@ -248,6 +232,22 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
             ))}
           </div>
 
+        <button
+          className={`round-btn scene-corner ${exploded ? 'on' : ''}`}
+          title={exploded ? t('收拢四肢') : t('展开四肢')}
+          aria-label={exploded ? t('收拢四肢') : t('展开四肢')}
+          onClick={() => setExploded((v) => !v)}
+        >
+          {exploded ? (
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+              <path d="M6.5 6.5 2.5 2.5M2.5 2.5h3.2M2.5 2.5v3.2M9.5 9.5l4 4M13.5 13.5h-3.2M13.5 13.5v-3.2" />
+            </svg>
+          ) : (
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+              <path d="M9.5 9.5 13.5 13.5M13.5 13.5h-3.2M13.5 13.5v-3.2M6.5 6.5 2.5 2.5M2.5 2.5h3.2M2.5 2.5v3.2" />
+            </svg>
+          )}
+        </button>
           <div className="scene-tip">双指滑动转动 · 点一个面开始编辑</div>
           <div className="scene-actions">
             <button
