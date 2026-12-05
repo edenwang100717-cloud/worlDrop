@@ -142,7 +142,7 @@ body{
 .err{font-size:12px;color:#b03a4e;background:rgba(176,58,78,.08);border-radius:8px;padding:8px 10px}
 .actions{display:flex;justify-content:flex-end;gap:8px}
 .actions button{
-  height:34px;padding:0 16px;border-radius:9px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;
+  height:34px;min-width:76px;padding:0 16px;border-radius:9px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;
   transition:transform .18s var(--ease-out),background .18s var(--ease-out);
 }
 .actions .ghost{background:#fff;border:1px solid var(--line-strong);color:var(--text)}
@@ -285,7 +285,7 @@ body{
 
 /* 长按删除按钮 */
 .hold-btn{
-  position:relative;height:34px;min-width:72px;padding:0 16px;border-radius:9px;
+  position:relative;height:34px;min-width:76px;padding:0 16px;border-radius:9px;
   border:1px solid rgba(16,22,34,.14);background:#fff;color:#3a3f4b;
   font:inherit;font-size:13px;font-weight:500;cursor:pointer;overflow:hidden;
   transition:border-color .2s var(--ease-out);
