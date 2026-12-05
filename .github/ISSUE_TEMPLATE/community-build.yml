@@ -1,0 +1,76 @@
+name: 提交社区构建 / Community build
+description: 你基于 worlDrop 源码改了一个版本，想把下载地址挂到官网列表里
+title: "[社区构建] "
+labels: ["community-build"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢你自己动手改。填完之后我会核对一下，通过了就加到下载页的「社区构建」列表。
+        官方版本和社区版本在页面上是分开列的，我不会替你背书，但会保留你的署名和源码链接。
+
+  - type: input
+    id: name
+    attributes:
+      label: 构建名称
+      placeholder: worlDrop CN
+    validations:
+      required: true
+
+  - type: input
+    id: author
+    attributes:
+      label: 作者署名
+      placeholder: '@yourname'
+    validations:
+      required: true
+
+  - type: textarea
+    id: desc
+    attributes:
+      label: 一句话说明改了什么
+      placeholder: 内置国内模组镜像，下载更快；去掉了正版登录。
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 基于哪个版本改的
+      placeholder: 0.3.0.5
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: 源码地址（公开仓库）
+      placeholder: https://github.com/you/worldrop-cn
+    validations:
+      required: true
+
+  - type: input
+    id: download
+    attributes:
+      label: 下载地址
+      placeholder: https://github.com/you/worldrop-cn/releases/latest
+    validations:
+      required: true
+
+  - type: input
+    id: sha256
+    attributes:
+      label: 安装包 sha256
+      description: 用 `shasum -a 256 xxx.dmg` 生成，方便大家核对
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我理解这个构建是第三方版本，与官方无关
+          required: true
+        - label: 我会公开源码，不包含任何人的账号凭据
+          required: true

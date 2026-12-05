@@ -81,6 +81,28 @@ dmg 里带一个指向 `/Applications` 的快捷方式，拖过去就能装。
 或者 `xattr -dr com.apple.quarantine /Applications/worlddrop.app`。要正式分发得买 $99/年的
 Apple Developer 账号做签名和公证。
 
+## 自己做一个版本
+
+代码是 MIT 协议的，fork 下来随便改、自己打包、自己发布，不需要问。
+
+```bash
+git clone https://github.com/edenwang100717-cloud/worlDrop.git
+cd worlDrop
+pnpm install
+bash scripts/build-dmg.sh        # → build/worlDrop.dmg
+```
+
+改完之后：
+
+- 想自己留着用：直接装，不用告诉任何人
+- 想公开分享：提一个 [社区构建](../../issues/new?template=community-build.yml) Issue，填名称、说明、源码和下载地址，
+  通过后会出现在下载页的「社区构建」列表里（含你的署名和源码链接）
+
+两点提醒：
+
+- **别用别人打包的来路不明的版本**。启动器要处理微软令牌，改过的二进制可以把它发出去。
+- **要正式分发就自己签名**。`build-dmg.sh` 用的是 ad-hoc 签名，别人打开会提示「已损坏」，需要自己的 Apple 开发者证书 + 公证。
+
 ## 跑起来
 
 ```bash

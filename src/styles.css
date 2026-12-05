@@ -1,7 +1,7 @@
 :root {
   /* 苹果系缓动：起步快、收尾长 */
-  --var(--ease-out): cubic-bezier(0.32, 0.72, 0, 1);
-  --var(--ease-in-out): cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --bg: #f6f7f9;
   --surface: #ffffff;
   --surface-2: #f2f3f6;
