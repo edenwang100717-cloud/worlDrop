@@ -203,6 +203,9 @@ body{
 .face[data-face="bottom"]{background:rgba(243,232,238,.97)}
 .face:hover{background:#fdeaf1;border-color:rgba(214,76,134,.55)}
 .face.on{background:#e879a6;background-image:none;border-color:#c9417a}
+/* 双击后进入编辑的面：加一圈呼吸描边 */
+.face.live{box-shadow:0 0 0 2px rgba(168,52,102,.85), 0 0 18px rgba(214,76,134,.55);animation:facePulse 1.6s var(--ease-out) infinite}
+@keyframes facePulse{0%,100%{box-shadow:0 0 0 2px rgba(168,52,102,.85),0 0 14px rgba(214,76,134,.4)}50%{box-shadow:0 0 0 3px rgba(168,52,102,.95),0 0 22px rgba(214,76,134,.7)}}
 .face.on:hover{background:#e06b9d}
 
 .model::after{
@@ -235,6 +238,10 @@ body{
 }
 .picked-big strong{font-size:15px;color:var(--accent-ink)}
 .picked-big span{font-size:12.5px;color:var(--accent-ink);opacity:.8}
+.picked-big .badge{
+  margin-left:auto;font-style:normal;font-size:10.5px;color:#fff;background:var(--accent);
+  border-radius:999px;padding:2px 8px;align-self:center;
+}
 
 
 

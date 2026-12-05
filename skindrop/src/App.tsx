@@ -47,7 +47,9 @@ const UNIT = 9 // 1 像素 = 9px（白模整体约 290px 高）
 function PartBox(props: {
   box: Box
   picked: { part: string; face: FaceKey } | null
+  editing: { part: string; face: FaceKey } | null
   onPick: (part: string, face: FaceKey) => void
+  onOpen: (part: string, face: FaceKey) => void
 }) {
   const { box } = props
   const W = box.w * UNIT
@@ -87,14 +89,16 @@ function PartBox(props: {
     >
       {FACES.map((f) => {
         const on = props.picked?.part === box.id && props.picked?.face === f.key
+        const live = props.editing?.part === box.id && props.editing?.face === f.key
         return (
           <div
             key={f.key}
-            className={`face ${on ? 'on' : ''}`}
+            className={`face ${on ? 'on' : ''} ${live ? 'live' : ''}`}
             style={faceStyle(f.key)}
             data-part={box.id}
             data-face={f.key}
             onClick={(e) => { e.stopPropagation(); props.onPick(box.id, f.key) }}
+            onDoubleClick={(e) => { e.stopPropagation(); props.onOpen(box.id, f.key) }}
             title={`${box.label} · ${f.label}`}
           />
         )
@@ -107,6 +111,7 @@ function PartBox(props: {
 function SkinEditor(props: { skin: Skin; onClose: () => void }) {
   const [rot, setRot] = useState({ x: -4, y: -18 })
   const [picked, setPicked] = useState<{ part: string; face: FaceKey } | null>(null)
+  const [editingFace, setEditingFace] = useState<{ part: string; face: FaceKey } | null>(null)
   const sceneRef = useRef<HTMLDivElement | null>(null)
 
   // macOS 触控板双指滑动 = wheel 事件：横向转 Y 轴，纵向转 X 轴
@@ -146,6 +151,8 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
 
   const part = picked ? PARTS.find((p) => p.id === picked.part) : null
   const face = picked ? FACES.find((f) => f.key === picked.face) : null
+  const editingPart = editingFace ? PARTS.find((p) => p.id === editingFace.part) : null
+  const editingF = editingFace ? FACES.find((f) => f.key === editingFace.face) : null
 
   return (
     <div className="editor">
@@ -166,10 +173,21 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
             }}
           >
             {PARTS.map((b) => (
-              <PartBox key={b.id} box={b} picked={picked} onPick={(part, face) => {
-                if (drag.current?.moved) return
-                setPicked({ part, face })
-              }} />
+              <PartBox
+                key={b.id}
+                box={b}
+                picked={picked}
+                editing={editingFace}
+                onPick={(part, face) => {
+                  if (drag.current?.moved) return
+                  setPicked({ part, face })
+                }}
+                onOpen={(part, face) => {
+                  if (drag.current?.moved) return
+                  setPicked({ part, face })
+                  setEditingFace({ part, face })
+                }}
+              />
             ))}
           </div>
 
@@ -180,20 +198,32 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
         </div>
 
         <aside className="inspector">
-          <h3>正在编辑</h3>
-          {picked && part && face ? (
+          {editingFace && editingPart && editingF ? (
             <>
+              <h3>正在编辑 {editingPart.label} {editingF.label}</h3>
+              <div className="picked-big">
+                <strong>{editingPart.label}</strong>
+                <span>{editingF.label}</span>
+                <em className="badge">编辑中</em>
+              </div>
+              <p className="lead">画布还没接上，这个面现在只有高亮。</p>
+            </>
+          ) : picked && part && face ? (
+            <>
+              <h3>已选择</h3>
               <div className="picked-big">
                 <strong>{part.label}</strong>
                 <span>{face.label}</span>
               </div>
-              <p className="lead">这个面接下来会展开成像素格子，画笔、取色、撤销都在那儿。</p>
+              <p className="lead">再双击一次这个面，进入编辑。白色是空白皮肤。</p>
             </>
           ) : (
-            <p className="lead">转到想改的那一面，点一下选中。白色是空白皮肤。</p>
+            <>
+              <h3>正在编辑</h3>
+              <p className="lead">转到想改的那一面，点一下选中，双击进入编辑。</p>
+            </>
           )}
 
-          <p className="todo">画布还没接上。选中的面暂时只是高亮。</p>
         </aside>
       </div>
     </div>
