@@ -95,6 +95,7 @@ export default function App() {
   const [tray, setTray] = useState<{ world: World; rect: DOMRect } | null>(null)
   const [dragItem, setDragItem] = useState<{ worldId: string; filename: string; bucket: string; title: string } | null>(null)
   const [trashHot, setTrashHot] = useState(false)
+  const [renameLocked, setRenameLocked] = useState(false)
   const [askRemove, setAskRemove] = useState<{ worldId: string; filename: string; bucket: string; title: string } | null>(null)
   const trayTimer = useRef<number | null>(null)
 
@@ -1389,7 +1390,7 @@ export default function App() {
           builtin={clientIdBuiltin}
           account={account}
           onClientId={async (v) => { setClientId(v); await wd.auth.setClientId(v) }}
-          onSignedIn={(acc) => setAccount(acc)}
+          onSignedIn={(acc) => { setAccount(acc); if (acc?.name) void changeSetting({ playerName: acc.name }) }}
           onSignOut={async () => {
             await wd.auth.signout()
             setAccount(null)
@@ -1416,6 +1417,7 @@ export default function App() {
           playerName={playerName}
           account={account}
           onOpenAuth={() => { setSettingsOpen(false); setAuthOpen(true) }}
+          onRenameLocked={() => setRenameLocked(true)}
           memoryMB={memoryMB}
           memMin={memMin}
           memMax={memMax}
@@ -1478,6 +1480,17 @@ export default function App() {
           onCancel={() => setCreating(false)}
           onCreate={tryCreateWorld}
           existingNames={worlds.map((w: World) => w.name)}
+        />
+      )}
+
+      {renameLocked && (
+        <ConfirmDialog
+          title={t('名字由微软账号管理')}
+          body={t('正版账号的游戏名需要在 Minecraft 官网修改，改完重新登录这里会自动更新')}
+          confirmLabel={t('打开官网')}
+          tone="primary"
+          onCancel={() => setRenameLocked(false)}
+          onConfirm={() => { setRenameLocked(false); wd.openExternal('https://www.minecraft.net/profile') }}
         />
       )}
 
@@ -2019,6 +2032,7 @@ function ConfirmDialog(props: {
   onCancel: () => void
   onConfirm: () => void
   hold?: boolean
+  tone?: 'danger' | 'primary'
 }) {
   return (
     <div className="overlay" onClick={props.onCancel}>
@@ -2030,7 +2044,9 @@ function ConfirmDialog(props: {
           {props.hold ? (
             <HoldButton label={props.confirmLabel} ms={1300} onComplete={props.onConfirm} />
           ) : (
-            <button className="danger-btn" onClick={props.onConfirm}>{props.confirmLabel}</button>
+            <button className={props.tone === 'primary' ? 'primary' : 'danger-btn'} onClick={props.onConfirm}>
+              {props.confirmLabel}
+            </button>
           )}
         </div>
       </div>
@@ -2430,16 +2446,26 @@ function MemoryField(props: { value: number; min: number; max: number; onCommit:
   )
 }
 
-function PlayerNameField(props: { value: string; onCommit: (v: string) => void }) {
+function PlayerNameField(props: {
+  value: string
+  onCommit: (v: string) => void
+  lockedName?: string | null
+  onLockedClick?: () => void
+}) {
   const [draft, setDraft] = useState(props.value)
   const [error, setError] = useState<string | null>(null)
-  const [needsRedirect, setNeedsRedirect] = useState(false)
-  const [hint, setHint] = useState<string | null>(null)
-  const [link, setLink] = useState<string | null>(null)
-  const [showCode, setShowCode] = useState(false)
-  const [embedded, setEmbedded] = useState(false)
 
   useEffect(() => { setDraft(props.value) }, [props.value])
+
+  // 正版登录后名字由微软账号决定，不让在这里改
+  if (props.lockedName) {
+    return (
+      <div className="name-field locked" onClick={props.onLockedClick} role="button" tabIndex={0}>
+        <span className="name-locked-value">{props.lockedName}</span>
+        <span className="name-locked-hint">{t('由微软账号管理')}</span>
+      </div>
+    )
+  }
 
   const commit = () => {
     const v = draft.trim()
@@ -2532,6 +2558,7 @@ function SettingsDialog(props: {
   playerName: string
   account: { name: string; uuid: string } | null
   onOpenAuth: () => void
+  onRenameLocked?: () => void
   memoryMB: number
   memMin: number
   memMax: number
@@ -2595,11 +2622,17 @@ function SettingsDialog(props: {
         <div className="setting-row">
           <div className="setting-label">
             <strong>{t('玩家名')}</strong>
-            <p>{t('离线模式下的角色名，3-16 位字母、数字或下划线修改后，已有存档中的角色数据不会跟随')}</p>
+            <p>
+              {props.account
+                ? t('游戏名由微软账号决定，改名需要到 Minecraft 官网')
+                : t('离线模式下的角色名，3-16 位字母、数字或下划线修改后，已有存档中的角色数据不会跟随')}
+            </p>
           </div>
           <PlayerNameField
             value={props.playerName}
             onCommit={(v) => props.onChange({ playerName: v })}
+            lockedName={props.account?.name || null}
+            onLockedClick={props.onRenameLocked}
           />
         </div>
 

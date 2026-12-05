@@ -46,6 +46,15 @@ const en: Record<string, string> = {
   '加入所选世界': 'Add to the selected world',
   '加载器自动选择': 'The loader is chosen for you',
   '取消': 'Cancel',
+  '游戏名由微软账号决定，改名需要到 Minecraft 官网':
+    'Your in-game name comes from your Microsoft account; rename it on the Minecraft website',
+
+  '由微软账号管理': 'Managed by your Microsoft account',
+  '名字由微软账号管理': 'Your name is managed by Microsoft',
+  '正版账号的游戏名需要在 Minecraft 官网修改，改完重新登录这里会自动更新':
+    'A premium account\'s in-game name is changed on the Minecraft website; sign in again afterwards and it updates here',
+  '打开官网': 'Open website',
+
   '已登录正版账号': 'Signed in with a premium account',
   '离线模式：只能单人游戏': 'Offline: single-player only',
 
