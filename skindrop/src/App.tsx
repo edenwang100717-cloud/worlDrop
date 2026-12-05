@@ -182,6 +182,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
                 onPick={(part, face) => {
                   if (drag.current?.moved) return
                   setPicked({ part, face })
+                  setEditingFace({ part, face })
                 }}
                 onOpen={(part, face) => {
                   if (drag.current?.moved) return
@@ -192,7 +193,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
             ))}
           </div>
 
-          <div className="scene-tip">双指滑动转动 · 点一个面选中</div>
+          <div className="scene-tip">双指滑动转动 · 点一个面开始编辑</div>
           <div className="scene-actions">
             <button className="ghost" onClick={() => setRot({ x: -4, y: -18 })}>回到正面</button>
           </div>
@@ -209,19 +210,10 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
               </div>
               <p className="lead">画布还没接上，这个面现在只有高亮。</p>
             </>
-          ) : picked && part && face ? (
-            <>
-              <h3>已选择</h3>
-              <div className="picked-big">
-                <strong>{part.label}</strong>
-                <span>{face.label}</span>
-              </div>
-              <p className="lead">再双击一次这个面，进入编辑。白色是空白皮肤。</p>
-            </>
           ) : (
             <>
               <h3>正在编辑</h3>
-              <p className="lead">转到想改的那一面，点一下选中，双击进入编辑。</p>
+              <p className="lead">转到想改的那一面，点一下就进入编辑。</p>
             </>
           )}
 
