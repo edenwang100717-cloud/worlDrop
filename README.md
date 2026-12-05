@@ -155,8 +155,8 @@ mc/                   spike 装出来的共享 assets/libraries
 微软账号登录已经打通：应用内弹窗加载微软登录页，用户输入账号密码即可完成授权，
 之后的 Xbox Live / XSTS 两步都正常。
 
-最后一步 `login_with_xbox` 目前返回 `403 Invalid app registration` —— 这是**应用 ID 还在
-Mojang 审核中**，与代码无关。审核通过后不需要改任何代码，同一处登录即可使用。
+应用 ID 已通过 Mojang 审核，`login_with_xbox` 正常返回令牌，**正版账号可以直接登录并进入正版服务器**。
+登录凭据（access / refresh token）用系统钥匙串加密后保存，磁盘上只有密文。
 
 ## 下一步
 

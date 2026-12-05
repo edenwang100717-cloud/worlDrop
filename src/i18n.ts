@@ -46,6 +46,9 @@ const en: Record<string, string> = {
   '加入所选世界': 'Add to the selected world',
   '加载器自动选择': 'The loader is chosen for you',
   '取消': 'Cancel',
+  '已登录正版账号': 'Signed in with a premium account',
+  '离线模式：只能单人游戏': 'Offline: single-player only',
+
   '移除这个模组？': 'Remove this mod?',
   '「{0}」移除后，如果其它模组依赖它，这个世界可能启动失败或崩溃移除的文件会放进该世界的 .trash 目录，可以找回':
     'After removing "{0}", other mods that depend on it may make this world fail to start or crash. The file is moved to the world\'s .trash folder and can be restored.',

@@ -808,6 +808,8 @@ export default function App() {
   if (!onboarded) {
     return (
       <Onboarding
+        lang={lang}
+        onLang={(l) => { void changeSetting({ lang: l }) }}
         javas={javas}
         versions={versions}
         onImported={async () => { setWorlds(await wd.worlds.list()) }}
@@ -842,9 +844,9 @@ export default function App() {
         </button>
         <div className="bar-right">
           <button
-            className="offline-chip"
-            title={t('正版登录功能尚未接入')}
-            onClick={() => push(t('离线模式：可进行单人游戏，但无法连接正版服务器，且不显示皮肤正版登录需配置微软应用 ID 后启用'))}
+            className={`offline-chip ${account ? 'premium' : ''}`}
+            title={account ? t('已登录正版账号') : t('离线模式：只能单人游戏')}
+            onClick={() => { if (account) setAuthOpen(true); else setAuthOpen(true) }}
           >
             <span className="dot" />
             {account ? tf('正版 · {0}', account.name)
@@ -2725,6 +2727,8 @@ function ModTray(props: {
 }
 
 function Onboarding(props: {
+  lang: 'zh' | 'en'
+  onLang: (l: 'zh' | 'en') => void
   javas: { major: number; path: string }[]
   versions: string[]
   onRefreshJava: () => Promise<void>
@@ -2805,6 +2809,16 @@ function Onboarding(props: {
 
         {step === 0 && (
           <>
+            <div className="ob-lang">
+              <button
+                className={props.lang === 'zh' ? 'on' : ''}
+                onClick={() => props.onLang('zh')}
+              >{t('中文')}</button>
+              <button
+                className={props.lang === 'en' ? 'on' : ''}
+                onClick={() => props.onLang('en')}
+              >English</button>
+            </div>
             <h1 className="ob-title">{t('将模组拖入世界，其余交由启动器处理')}</h1>
             <p className="ob-sub">{t('与其他启动器相比，本启动器有三点不同')}</p>
             <ul className="ob-points">
