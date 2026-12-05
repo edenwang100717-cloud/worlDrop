@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 declare const __APP_VERSION__: string
 declare global {
@@ -499,6 +499,8 @@ export default function App() {
   const [model, setModel] = useState<'classic' | 'slim'>('classic')
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const gridRef = useRef<HTMLDivElement | null>(null)
+  const prevRects = useRef<Map<Element, DOMRect>>(new Map())
 
   const push = useCallback((msg: string) => {
     setToast(msg)
@@ -508,6 +510,26 @@ export default function App() {
   useEffect(() => {
     window.sd.skins.list().then((list) => setSkins(list)).catch(() => {}).finally(() => setBooting(false))
   }, [])
+
+  // 新建/删除后，旧卡片用 FLIP 平滑移到新位置（新卡本身不做动画）
+  useLayoutEffect(() => {
+    const nodes = Array.from(gridRef.current?.querySelectorAll('.skin-tile') || [])
+    const next = new Map<Element, DOMRect>()
+    for (const node of nodes) {
+      const now = node.getBoundingClientRect()
+      const prev = prevRects.current.get(node)
+      if (prev && (Math.abs(prev.x - now.x) > 0.5 || Math.abs(prev.y - now.y) > 0.5)) {
+        const dx = prev.x - now.x
+        const dy = prev.y - now.y
+        node.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+          { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+        )
+      }
+      next.set(node, now)
+    }
+    prevRects.current = next
+  }, [skins])
 
   const create = async () => {
     setError(null)
@@ -567,7 +589,7 @@ export default function App() {
           <span className="count">{count}</span>
         </div>
 
-        <div className="grid">
+        <div className="grid" ref={gridRef}>
           <button className="skin-tile new" onClick={() => { setCreating(true); setError(null) }}>
             <span className="plus">+</span>
             <strong>新建皮肤</strong>
