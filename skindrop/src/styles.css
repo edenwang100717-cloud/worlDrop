@@ -208,8 +208,6 @@ body{
 .face[data-face="top"]{background:rgba(255,253,254,.98)}
 .face[data-face="bottom"]{background:rgba(243,232,238,.97)}
 .face:hover{background:#fdeaf1;border-color:rgba(214,76,134,.55)}
-.face.on{background:#e879a6;background-image:none;border-color:#c9417a}
-.face.on:hover{background:#e06b9d}
 
 .model::after{
   content:'';position:absolute;left:50%;top:100%;
@@ -374,7 +372,7 @@ body{
 .setup-actions .primary:hover{background:var(--accent-ink)}
 
 /* 选中面不再用粉色填充，改成描边，避免盖掉主色 */
-.face.on{background-image:none;box-shadow:inset 0 0 0 2px rgba(29,20,24,.6)}
+.face.on{background-image:none;border-color:rgba(29,20,24,.6);box-shadow:inset 0 0 0 2px rgba(29,20,24,.6)}
 
 /* 上色后靠明暗区分朝向，否则整只模型是平的 */
 .face[data-face="left"],.face[data-face="right"]{filter:brightness(.92)}
