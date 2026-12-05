@@ -647,7 +647,7 @@ export default function App() {
         </div>
 
         {empty && (
-          <p className="empty-hint">还没有皮肤。先新建一张，之后可以在上面画。</p>
+          <p className="empty-hint">还没有皮肤，先新建一张</p>
         )}
       </main>
 
