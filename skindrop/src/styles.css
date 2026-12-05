@@ -265,3 +265,13 @@ body{
 }
 .skin-tile:hover .edit{opacity:1}
 .edit:hover{background:#fff}
+
+/* 顶栏的圆形图标按钮 */
+.round-btn{
+  width:32px;height:32px;flex:none;display:grid;place-items:center;
+  border-radius:999px;border:1px solid var(--line-strong);background:#fff;color:var(--text);
+  cursor:pointer;-webkit-app-region:no-drag;
+  transition:background .18s var(--ease-out),border-color .18s var(--ease-out),color .18s var(--ease-out),transform .18s var(--ease-out);
+}
+.round-btn:hover{background:var(--surface-2);transform:translateY(-1px)}
+.round-btn.on{background:var(--accent-soft);border-color:rgba(214,76,134,.45);color:var(--accent-ink)}
