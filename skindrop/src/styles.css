@@ -259,7 +259,7 @@ body{
 
 /* 卡片上的编辑按钮 */
 .edit{
-  position:absolute;right:44px;top:12px;height:26px;padding:0 12px;border-radius:9px;border:none;
+  position:absolute;right:12px;top:12px;height:26px;padding:0 12px;border-radius:9px;border:none;
   background:rgba(255,255,255,.85);color:var(--text);font:inherit;font-size:12px;cursor:pointer;
   opacity:0;transition:opacity .2s var(--ease-out),background .2s var(--ease-out);
 }
