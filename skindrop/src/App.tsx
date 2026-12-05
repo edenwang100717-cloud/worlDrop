@@ -433,7 +433,18 @@ export default function App() {
                 <strong>{s.name}</strong>
                 <span className="sub">{s.model === 'slim' ? '纤细（Alex）' : '经典（Steve）'}</span>
               </div>
-              <button className="edit" onClick={() => setEditing(s)}>编辑</button>
+              <div className="card-actions">
+                <button className="icon-btn" title={t('编辑')} aria-label={t('编辑')} onClick={() => setEditing(s)}>
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M11.5 2.5 13.5 4.5 5.5 12.5 2.5 13.5 3.5 10.5z" />
+                  </svg>
+                </button>
+                <button className="icon-btn danger" title={t('删除')} aria-label={t('删除')} onClick={() => setConfirmDelete(s)}>
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.2h6.8l.6-8.2M6.5 7v3.5M9.5 7v3.5" />
+                  </svg>
+                </button>
+              </div>
             </div>
           ))}
         </div>
