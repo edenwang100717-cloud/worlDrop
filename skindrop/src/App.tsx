@@ -500,6 +500,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const gridRef = useRef<HTMLDivElement | null>(null)
+  const [picking, setPicking] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
   const prevRects = useRef<Map<Element, DOMRect>>(new Map())
 
   const push = useCallback((msg: string) => {
@@ -558,6 +560,15 @@ export default function App() {
     }
   }
 
+  const removePicked = async () => {
+    const ids = [...picked]
+    for (const id of ids) await window.sd.skins.remove(id)
+    setSkins((prev) => prev.filter((s) => !ids.includes(s.id)))
+    setPicking(false)
+    setPicked([])
+    push(`已删除 ${ids.length} 张皮肤`)
+  }
+
   const remove = async (skin: Skin) => {
     await window.sd.skins.remove(skin.id)
     setSkins((prev) => prev.filter((s) => s.id !== skin.id))
@@ -598,15 +609,27 @@ export default function App() {
 
           {skins.map((s) => (
             <div
-              className="skin-tile"
+              className={`skin-tile ${picking ? 'picking' : ''} ${picked.includes(s.id) ? 'picked' : ''}`}
               key={s.id}
-              onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY, skin: s }) }}
+              onContextMenu={(e) => { e.preventDefault(); if (picking) return; setMenu({ x: e.clientX, y: e.clientY, skin: s }) }}
+              onClick={() => {
+                if (!picking) return
+                setPicked((prev) => (prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id]))
+              }}
             >
               <SkinPreview hue={s.hue} slim={s.model === 'slim'} />
               <div className="meta">
                 <strong>{s.name}</strong>
                 <span className="sub">{s.model === 'slim' ? '纤细（Alex）' : '经典（Steve）'}</span>
               </div>
+              {picking && (
+                <>
+                  <div className="pick-veil" />
+                  <span className={`pick-check ${picked.includes(s.id) ? 'on' : ''}`}>
+                    {picked.includes(s.id) ? '✓' : ''}
+                  </span>
+                </>
+              )}
               <div className="card-actions">
                 <button className="icon-btn" title={t('编辑')} aria-label={t('编辑')} onClick={() => setEditing(s)}>
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -706,6 +729,28 @@ export default function App() {
               />
             </div>
           </div>
+        </div>
+      )}
+
+      {!picking && (
+        <button
+          className="pack-fab"
+          onClick={() => { setPicking(true); setPicked(skins.map((s) => s.id)) }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z" />
+          </svg>
+          <span>全选</span>
+        </button>
+      )}
+
+      {picking && <div className="pick-overlay" />}
+
+      {picking && (
+        <div className="pick-bar">
+          <span className="pick-count">已选 {picked.length} 张皮肤</span>
+          <HoldButton label="删除" title="按住 1.3 秒删除选中的皮肤" onComplete={removePicked} />
+          <button className="pick-cancel" onClick={() => { setPicking(false); setPicked([]) }}>取消全选</button>
         </div>
       )}
 
