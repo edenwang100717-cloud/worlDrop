@@ -69,13 +69,22 @@ ipcMain.handle('sd:skins:list', async () => {
 
 ipcMain.handle('sd:skins:create', async (_e, { name, model }) => {
   const store = await readSkins()
-  const clean = String(name || '').trim()
-  if (!clean) throw new Error('名字不能为空')
-  if (store.skins.some((s) => s.name === clean)) throw new Error('这个名字已经用过了')
+  const norm = (v) => String(v || '').trim().toLowerCase()
+  const taken = new Set(store.skins.map((s) => norm(s.name)))
+
+  // 和 worlDrop 一致：留空就自动挑一个没被占用的默认名；自己填了重名才报错
+  let finalName = String(name || '').trim()
+  if (!finalName) {
+    const base = '未命名皮肤'
+    finalName = base
+    for (let i = 2; taken.has(norm(finalName)); i++) finalName = `${base} ${i}`
+  } else if (taken.has(norm(finalName))) {
+    throw new Error('这个名字已经被别的皮肤用了')
+  }
 
   const skin = {
     id: crypto.randomUUID(),
-    name: clean,
+    name: finalName,
     model: model === 'slim' ? 'slim' : 'classic',
     createdAt: new Date().toISOString(),
     // 占位色相只取粉/玫瑰区间（330–360、0–20），别出现蓝紫
@@ -93,7 +102,9 @@ ipcMain.handle('sd:skins:rename', async (_e, { id, name }) => {
   const store = await readSkins()
   const clean = String(name || '').trim()
   if (!clean) throw new Error('名字不能为空')
-  if (store.skins.some((s) => s.id !== id && s.name === clean)) throw new Error('这个名字已经用过了')
+  if (store.skins.some((s) => s.id !== id && s.name.toLowerCase() === clean.toLowerCase())) {
+    throw new Error('这个名字已经被别的皮肤用了')
+  }
   const skin = store.skins.find((s) => s.id === id)
   if (!skin) throw new Error('找不到这张皮肤')
   skin.name = clean

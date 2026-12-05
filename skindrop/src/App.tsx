@@ -360,7 +360,7 @@ export default function App() {
   const create = async () => {
     setError(null)
     try {
-      const skin = await window.sd.skins.create({ name: name.trim() || '未命名皮肤', model })
+      const skin = await window.sd.skins.create({ name: name.trim(), model })
       setSkins((prev) => [skin, ...prev])
       setCreating(false)
       setName('')
@@ -463,7 +463,7 @@ export default function App() {
               <input
                 autoFocus
                 value={name}
-                placeholder="未命名皮肤"
+                placeholder="留空则自动命名"
                 onChange={(e) => { setName(e.target.value); setError(null) }}
                 onKeyDown={(e) => { if (e.key === 'Enter') create() }}
               />
