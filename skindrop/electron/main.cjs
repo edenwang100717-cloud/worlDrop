@@ -46,7 +46,10 @@ function createWindow() {
     height: 820,
     minWidth: 900,
     minHeight: 600,
+    show: false,
     titleBarStyle: 'hiddenInset',
+    // 和 worlDrop 用同一个红绿灯位置，两个应用的标题栏才对得齐
+    trafficLightPosition: { x: 18, y: 22 },
     backgroundColor: '#fbf7f9',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -54,6 +57,7 @@ function createWindow() {
       sandbox: false,
     },
   })
+  win.once('ready-to-show', () => win.show())
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
   win.on('closed', () => { win = null })
 }
