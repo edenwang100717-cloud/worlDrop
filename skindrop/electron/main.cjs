@@ -87,11 +87,8 @@ ipcMain.handle('sd:skins:create', async (_e, { name, model }) => {
     name: finalName,
     model: model === 'slim' ? 'slim' : 'classic',
     createdAt: new Date().toISOString(),
-    // 占位色相只取粉/玫瑰区间（330–360、0–20），别出现蓝紫
-    hue: (() => {
-      const pool = [322, 330, 336, 342, 348, 354, 358, 300, 310]
-      return pool[Math.floor(Math.random() * pool.length)]
-    })(),
+    // 卡片底色：按黄金角递推，相邻两张皮肤的色相差得够开，不会糊在一起
+    hue: Math.round((store.skins.length * 137.5) % 360),
   }
   store.skins.unshift(skin)
   await writeSkins(store)
@@ -112,11 +109,35 @@ ipcMain.handle('sd:skins:rename', async (_e, { id, name }) => {
   return skin
 })
 
+/** #rrggbb → 色相角度 */
+function hueOf(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim())
+  if (!m) return null
+  const n = parseInt(m[1], 16)
+  const r = ((n >> 16) & 255) / 255
+  const g = ((n >> 8) & 255) / 255
+  const b = (n & 255) / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const d = max - min
+  if (d === 0) return null
+  let h
+  if (max === r) h = ((g - b) / d) % 6
+  else if (max === g) h = (b - r) / d + 2
+  else h = (r - g) / d + 4
+  return Math.round(((h * 60) % 360 + 360) % 360)
+}
+
 ipcMain.handle('sd:skins:update', async (_e, { id, patch }) => {
   const store = await readSkins()
   const skin = store.skins.find((s) => s.id === id)
   if (!skin) throw new Error('找不到这张皮肤')
   Object.assign(skin, patch || {})
+  // 选了主色调就让卡片底色跟着走
+  if (patch && patch.baseColor) {
+    const h = hueOf(patch.baseColor)
+    if (h !== null) skin.hue = h
+  }
   await writeSkins(store)
   return skin
 })
