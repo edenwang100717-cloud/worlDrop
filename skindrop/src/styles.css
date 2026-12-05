@@ -98,9 +98,7 @@ body{
 .figure .body{width:30px;height:34px;border-radius:4px;background:var(--skin)}
 .figure .arm{width:10px;height:34px;border-radius:3px;background:var(--skin)}
 .figure.slim .arm,.preview.slim .figure .arm{width:7px}
-.figure .leg{width:13px;height:32px;border-radius:3px;background:var(--skin)}
-.figure .gap{width:4px}
-.figure .row.legs{margin-top:2px}
+.figure .legs{width:26px;height:32px;border-radius:3px;background:var(--skin);margin-top:2px}
 
 .del{
   position:absolute;right:12px;top:12px;width:26px;height:26px;border-radius:9px;border:none;

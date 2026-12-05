@@ -477,11 +477,7 @@ function SkinPreview({ hue, slim }: { hue: number; slim: boolean }) {
           <div className="body" />
           <div className="arm" />
         </div>
-        <div className="row legs">
-          <div className="leg" />
-          <div className="gap" />
-          <div className="leg" />
-        </div>
+        <div className="legs" />
       </div>
     </div>
   )
