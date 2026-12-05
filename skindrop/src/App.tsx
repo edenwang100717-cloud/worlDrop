@@ -222,11 +222,11 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
           onClick={() => setExploded((v) => !v)}
         >
           {exploded ? (
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <path d="M6.5 6.5 2.5 2.5M2.5 2.5h3.2M2.5 2.5v3.2M9.5 9.5l4 4M13.5 13.5h-3.2M13.5 13.5v-3.2" />
             </svg>
           ) : (
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
               <path d="M9.5 9.5 13.5 13.5M13.5 13.5h-3.2M13.5 13.5v-3.2M6.5 6.5 2.5 2.5M2.5 2.5h3.2M2.5 2.5v3.2" />
             </svg>
           )}
@@ -435,13 +435,13 @@ export default function App() {
               </div>
               <div className="card-actions">
                 <button className="icon-btn" title={t('编辑')} aria-label={t('编辑')} onClick={() => setEditing(s)}>
-                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M11.5 2.5 13.5 4.5 5.5 12.5 2.5 13.5 3.5 10.5z" />
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
+                    <path d="M4 20h4L20 8l-4-4L4 16v4Z" />
                   </svg>
                 </button>
                 <button className="icon-btn danger" title={t('删除')} aria-label={t('删除')} onClick={() => setConfirmDelete(s)}>
-                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.2h6.8l.6-8.2M6.5 7v3.5M9.5 7v3.5" />
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
+                    <path d="M4 7h16M9 7V5h6v2M6 7l1 12h10l1-12" />
                   </svg>
                 </button>
               </div>
