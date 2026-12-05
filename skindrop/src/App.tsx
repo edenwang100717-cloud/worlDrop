@@ -18,16 +18,23 @@ declare global {
 }
 
 /** 白模各部位，单位是「像素」，1 像素 = 4px 屏幕尺寸 */
-type Box = { id: string; label: string; w: number; h: number; d: number; x: number; y: number }
+type Box = {
+  id: string; label: string
+  w: number; h: number; d: number
+  x: number; y: number
+  /** 展开时往外推的距离（单位：皮肤像素），用来露出被挡住的内侧面 */
+  spread?: { x?: number; y?: number }
+}
 
 // 坐标以模型左上角为原点，单位是皮肤像素；整体 16 宽 × 32 高
+// 摆成跑步姿势：四肢绕关节转开，被躯干挡住的内侧面也能点到
 const PARTS: Box[] = [
   { id: 'head', label: '头', w: 8, h: 8, d: 8, x: 4, y: 0 },
   { id: 'body', label: '躯干', w: 8, h: 12, d: 4, x: 4, y: 8 },
-  { id: 'armL', label: '左臂', w: 4, h: 12, d: 4, x: 0, y: 8 },
-  { id: 'armR', label: '右臂', w: 4, h: 12, d: 4, x: 12, y: 8 },
-  { id: 'legL', label: '左腿', w: 4, h: 12, d: 4, x: 4, y: 20 },
-  { id: 'legR', label: '右腿', w: 4, h: 12, d: 4, x: 8, y: 20 },
+  { id: 'armL', label: '左臂', w: 4, h: 12, d: 4, x: 0, y: 8, spread: { x: -3 } },
+  { id: 'armR', label: '右臂', w: 4, h: 12, d: 4, x: 12, y: 8, spread: { x: 3 } },
+  { id: 'legL', label: '左腿', w: 4, h: 12, d: 4, x: 4, y: 20, spread: { x: -1.5, y: 1.5 } },
+  { id: 'legR', label: '右腿', w: 4, h: 12, d: 4, x: 8, y: 20, spread: { x: 1.5, y: 1.5 } },
 ]
 
 const FACES = [
@@ -48,6 +55,7 @@ function PartBox(props: {
   box: Box
   picked: { part: string; face: FaceKey } | null
   editing: { part: string; face: FaceKey } | null
+  spread: boolean
 }) {
   const { box } = props
   const W = box.w * UNIT
@@ -72,6 +80,9 @@ function PartBox(props: {
     }
   }
 
+  const dx = (box.x + (props.spread ? (box.spread?.x || 0) : 0)) * UNIT
+  const dy = (box.y + (props.spread ? (box.spread?.y || 0) : 0)) * UNIT
+
   return (
     <div
       className="part3d"
@@ -81,8 +92,9 @@ function PartBox(props: {
         top: 0,
         width: W,
         height: H,
-        transform: `translate3d(${box.x * UNIT}px, ${box.y * UNIT}px, 0)`,
+        transform: `translate3d(${dx}px, ${dy}px, 0)`,
         transformStyle: 'preserve-3d',
+        transition: 'transform .35s var(--ease-out)',
       }}
     >
       {FACES.map((f) => {
@@ -109,6 +121,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
   const [rot, setRot] = useState(HOME)
   const [picked, setPicked] = useState<{ part: string; face: FaceKey } | null>(null)
   const [editingFace, setEditingFace] = useState<{ part: string; face: FaceKey } | null>(null)
+  const [exploded, setExploded] = useState(false)
   const sceneRef = useRef<HTMLDivElement | null>(null)
 
   // macOS 触控板双指滑动 = wheel 事件：横向转 Y 轴，纵向转 X 轴
@@ -184,12 +197,15 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
             }}
           >
             {PARTS.map((b) => (
-              <PartBox key={b.id} box={b} picked={picked} editing={editingFace} />
+              <PartBox key={b.id} box={b} picked={picked} editing={editingFace} spread={exploded} />
             ))}
           </div>
 
           <div className="scene-tip">双指滑动转动 · 点一个面开始编辑</div>
           <div className="scene-actions">
+            <button className="ghost" onClick={() => setExploded((v) => !v)}>
+              {exploded ? '收拢四肢' : '展开四肢'}
+            </button>
             <button
               className="ghost"
               disabled={rot.x === HOME.x && rot.y === HOME.y && !editingFace}
