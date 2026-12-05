@@ -2348,6 +2348,11 @@ function AuthDialog(props: {
                     {t('了解详情')}
                   </button>
                 )}
+                {error.includes('购买') && (
+                  <button className="linkish" onClick={() => wd.openExternal('https://www.minecraft.net/store/minecraft-java-bedrock-edition')}>
+                    {t('去购买')}
+                  </button>
+                )}
               </div>
             )}
 

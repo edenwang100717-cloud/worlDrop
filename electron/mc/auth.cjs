@@ -206,7 +206,12 @@ async function minecraftProfile(accessToken) {
   const res = await fetch(MC_PROFILE_URL, {
     headers: { Authorization: `Bearer ${accessToken}`, 'User-Agent': UA },
   })
-  if (res.status === 404) throw new AuthError('这个账号没有购买 Minecraft', 'no_game')
+  if (res.status === 404) {
+    throw new AuthError('这个微软账号还没有购买 Minecraft，正版登录无法完成；可以先购买，或继续使用离线模式', 'no_game')
+  }
+  if (res.status === 401) {
+    throw new AuthError('登录凭据已失效，请重新登录', 'token_expired')
+  }
   if (!res.ok) throw new AuthError(`获取档案失败（HTTP ${res.status}）`, 'profile')
   const data = await res.json()
   return { uuid: data.id, name: data.name, skins: data.skins || [] }

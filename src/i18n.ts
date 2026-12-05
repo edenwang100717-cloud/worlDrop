@@ -46,6 +46,11 @@ const en: Record<string, string> = {
   '加入所选世界': 'Add to the selected world',
   '加载器自动选择': 'The loader is chosen for you',
   '取消': 'Cancel',
+  '去购买': 'Buy Minecraft',
+  '这个微软账号还没有购买 Minecraft，正版登录无法完成；可以先购买，或继续使用离线模式':
+    'This Microsoft account does not own Minecraft, so sign-in cannot complete; buy it first, or keep using offline mode',
+  '登录凭据已失效，请重新登录': 'Your sign-in expired, please sign in again',
+
   '游戏名由微软账号决定，改名需要到 Minecraft 官网':
     'Your in-game name comes from your Microsoft account; rename it on the Minecraft website',
 
