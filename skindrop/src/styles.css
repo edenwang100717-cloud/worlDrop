@@ -121,7 +121,7 @@ body{
   width:430px;padding:22px;border-radius:18px;background:#fff;border:1px solid var(--line);
   box-shadow:0 40px 80px -32px rgba(29,20,24,.45);
   display:flex;flex-direction:column;gap:14px;
-  animation:pop .26s var(--ease-out);
+  animation:pop .26s cubic-bezier(.2,.9,.25,1.18);
 }
 @keyframes pop{from{transform:scale(.96) translateY(6px);opacity:0}}
 .dialog h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
@@ -378,3 +378,11 @@ body{
 .face[data-face="left"],.face[data-face="right"]{filter:brightness(.92)}
 .face[data-face="bottom"]{filter:brightness(.85)}
 .face[data-face="top"]{filter:brightness(1.06)}
+
+/* 新加的皮肤卡片：和 worlDrop 新建世界后一样，淡入 + 轻微放大 */
+.skin-tile.is-new{animation:cardIn .34s var(--ease-out)}
+@keyframes cardIn{
+  from{opacity:0;transform:translateY(10px) scale(.96)}
+  60%{opacity:1}
+  to{opacity:1;transform:none}
+}
