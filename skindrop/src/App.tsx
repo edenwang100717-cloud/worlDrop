@@ -190,28 +190,6 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
             <p className="lead">转到想改的那一面，点一下选中。白色是空白皮肤。</p>
           )}
 
-          <div className="parts-list">
-            {PARTS.map((b) => (
-              <div key={b.id} className="parts-group">
-                <span className="parts-view">{b.label}</span>
-                <div className="parts-row">
-                  {FACES.map((f) => {
-                    const on = picked?.part === b.id && picked?.face === f.key
-                    return (
-                      <button
-                        key={f.key}
-                        className={`chip ${on ? 'on' : ''}`}
-                        onClick={() => setPicked({ part: b.id, face: f.key })}
-                      >
-                        {f.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-
           <p className="todo">画布还没接上。选中的面暂时只是高亮。</p>
         </aside>
       </div>
