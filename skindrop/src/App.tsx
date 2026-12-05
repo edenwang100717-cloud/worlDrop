@@ -194,7 +194,6 @@ function ColorWheel(props: { color: string; onChange: (hex: string) => void }) {
         onPointerMove={(e) => { if (e.buttons === 1) pick(e) }}
       />
       <div className="wheel-side">
-        <div className="swatch" style={{ background: props.color }} />
         <code>{props.color.toUpperCase()}</code>
         <label className="wheel-v">
           <span>明度</span>
@@ -203,6 +202,26 @@ function ColorWheel(props: { color: string; onChange: (hex: string) => void }) {
             onChange={(e) => setV(Number(e.target.value) / 100)}
           />
         </label>
+      </div>
+    </div>
+  )
+}
+
+/** 只读的模型预览：用在选主色调那一步 */
+function ModelPreview(props: { color: string }) {
+  return (
+    <div className="model-preview">
+      <div
+        className="model"
+        style={{
+          width: 16 * UNIT,
+          height: 32 * UNIT,
+          transform: 'rotateX(-6deg) rotateY(-22deg)',
+        }}
+      >
+        {PARTS.map((b) => (
+          <PartBox key={b.id} box={b} picked={null} editing={null} spread={false} color={props.color} />
+        ))}
       </div>
     </div>
   )
@@ -314,7 +333,10 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
         <div className="setup">
           <h1>先选一个主色调</h1>
           <p>选好之后，所有面都会预上这个颜色，再逐个面细调。</p>
-          <ColorWheel color={draftColor} onChange={setDraftColor} />
+          <div className="setup-row">
+            <ColorWheel color={draftColor} onChange={setDraftColor} />
+            <ModelPreview color={draftColor} />
+          </div>
           <div className="setup-actions">
             <button className="primary" onClick={applyBase} disabled={!draftColor}>用这个颜色开始</button>
           </div>
