@@ -614,9 +614,11 @@ export default function App() {
               }}
             >
               <SkinPreview hue={s.hue} slim={s.model === 'slim'} />
+              <div className="card-chips">
+                <span className="pill">{s.model === 'slim' ? '纤细 Alex' : '经典 Steve'}</span>
+              </div>
               <div className="meta">
                 <strong>{s.name}</strong>
-                <span className="sub">{s.model === 'slim' ? '纤细（Alex）' : '经典（Steve）'}</span>
               </div>
               {picking && (
                 <>
