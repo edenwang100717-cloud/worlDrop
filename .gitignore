@@ -23,3 +23,6 @@ shots/
 # 早期实验脚本
 spike/
 vite.config.ts
+
+# skinDrop 复用上级的依赖目录
+skindrop/node_modules
