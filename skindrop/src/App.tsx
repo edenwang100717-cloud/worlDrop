@@ -105,7 +105,8 @@ function PartBox(props: {
 
 /** 3D 白模编辑器：双指滑动转动，点面选中 */
 function SkinEditor(props: { skin: Skin; onClose: () => void }) {
-  const [rot, setRot] = useState({ x: -4, y: -18 })
+  const HOME = { x: -4, y: -18 }
+  const [rot, setRot] = useState(HOME)
   const [picked, setPicked] = useState<{ part: string; face: FaceKey } | null>(null)
   const [editingFace, setEditingFace] = useState<{ part: string; face: FaceKey } | null>(null)
   const sceneRef = useRef<HTMLDivElement | null>(null)
@@ -129,6 +130,8 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
   // 鼠标拖拽也能转（触控板之外的备用）
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const onPointerDown = (e: React.PointerEvent) => {
+    // 场景右下角的按钮不参与拖拽，否则 pointer capture 会吃掉它的 click
+    if ((e.target as HTMLElement).closest('.scene-actions')) return
     drag.current = { x: e.clientX, y: e.clientY, moved: false }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
@@ -187,7 +190,17 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
 
           <div className="scene-tip">双指滑动转动 · 点一个面开始编辑</div>
           <div className="scene-actions">
-            <button className="ghost" onClick={() => setRot({ x: -4, y: -18 })}>回到正面</button>
+            <button
+              className="ghost"
+              disabled={rot.x === HOME.x && rot.y === HOME.y && !editingFace}
+              onClick={() => {
+                setRot(HOME)
+                setPicked(null)
+                setEditingFace(null)
+              }}
+            >
+              重置视角
+            </button>
           </div>
         </div>
 

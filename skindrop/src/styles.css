@@ -221,6 +221,9 @@ body{
   background:rgba(255,255,255,.85);font:inherit;font-size:12px;color:var(--text);cursor:pointer;
 }
 .scene-actions .ghost:hover{background:#fff}
+.scene-actions .ghost:disabled{
+  opacity:.4;cursor:default;background:rgba(255,255,255,.6);
+}
 
 /* 右侧面板 */
 .inspector{
