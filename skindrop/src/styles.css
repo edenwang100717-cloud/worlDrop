@@ -189,11 +189,20 @@ body{
   backface-visibility:hidden;
 }
 /* 不同朝向给一点明暗差，白模才有体积感 */
-.face[data-face="left"],.face[data-face="right"]{background:rgba(250,240,246,.98)}
+.face[data-face="left"],.face[data-face="right"]{background-color:rgba(250,240,246,.98)}
+/* 背面用斜线，一眼分得清正反 */
+.face[data-face="back"]{
+  background-color:rgba(252,247,250,.98);
+  background-image:repeating-linear-gradient(
+    45deg,
+    rgba(150,80,110,.16) 0 1.5px,
+    transparent 1.5px 9px
+  );
+}
 .face[data-face="top"]{background:rgba(255,253,254,.98)}
 .face[data-face="bottom"]{background:rgba(243,232,238,.97)}
 .face:hover{background:#fdeaf1;border-color:rgba(214,76,134,.55)}
-.face.on{background:#e879a6;border-color:#c9417a}
+.face.on{background:#e879a6;background-image:none;border-color:#c9417a}
 .face.on:hover{background:#e06b9d}
 
 .model::after{
