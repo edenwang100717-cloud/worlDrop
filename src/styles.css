@@ -1857,3 +1857,12 @@ select {
 .name-field.locked:hover { background: rgba(16, 22, 34, 0.06); }
 .name-locked-value { font-size: 13px; color: var(--text); line-height: 1.2; }
 .name-locked-hint { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+
+/* 错误提示里的操作链接单独占一行，不跟正文黏在一起 */
+.auth-error .linkish {
+  display: block;
+  margin-top: 6px;
+  color: var(--danger);
+  text-decoration: underline;
+  cursor: pointer;
+}

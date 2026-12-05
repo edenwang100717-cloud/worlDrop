@@ -3223,7 +3223,9 @@ function versionLabel(item: any): string {
 }
 
 function cleanErr(e: any) {
-  return String(e?.message || e).replace(/^Error invoking remote method '[^']+':\s*/, '')
+  return String(e?.message || e)
+    .replace(/^Error invoking remote method '[^']+':\s*/, '')
+    .replace(/^Error:\s*/, '')
 }
 
 function fmt(n: number) {

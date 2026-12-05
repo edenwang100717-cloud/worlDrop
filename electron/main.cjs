@@ -2050,6 +2050,17 @@ function publicAccount(account) {
     }
     authCancelled = false
 
+    // 调试用：截图/演示时伪造登录错误，例如 WD_FAKE_AUTH=no_game
+    if (process.env.WD_FAKE_AUTH) {
+      const fake = {
+        no_game: '这个微软账号还没有购买 Minecraft，正版登录无法完成；可以先购买，或继续使用离线模式',
+        xsts: '这个微软账号还没有 Xbox 档案，请先去 xbox.com 创建一个',
+        expired: '登录凭据已失效，请重新登录',
+      }[process.env.WD_FAKE_AUTH] || '登录失败'
+      send({ phase: 'error', message: fake })
+      throw new Error(fake)
+    }
+
     try {
       // 在应用内的窗口里打开微软登录页：用户直接输账号密码，
       // 授权完窗口自动关闭，不用记代码、也不用到浏览器之间来回切。
