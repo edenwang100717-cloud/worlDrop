@@ -8,6 +8,7 @@ declare global {
         list: () => Promise<Skin[]>
         create: (p: { name: string; model: 'classic' | 'slim' }) => Promise<Skin>
         rename: (p: { id: string; name: string }) => Promise<Skin>
+        update: (p: { id: string; patch: Partial<Skin> }) => Promise<Skin>
         remove: (id: string) => Promise<boolean>
       }
       settings: {
@@ -57,6 +58,7 @@ function PartBox(props: {
   picked: { part: string; face: FaceKey } | null
   editing: { part: string; face: FaceKey } | null
   spread: boolean
+  color: string
 }) {
   const { box } = props
   const W = box.w * UNIT
@@ -105,7 +107,7 @@ function PartBox(props: {
           <div
             key={f.key}
             className={`face ${on ? 'on' : ''} ${live ? 'live' : ''}`}
-            style={faceStyle(f.key)}
+            style={{ ...faceStyle(f.key), backgroundColor: props.color }}
             data-part={box.id}
             data-face={f.key}
             title={`${box.label} · ${f.label}`}
@@ -117,6 +119,95 @@ function PartBox(props: {
 }
 
 /** 3D 白模编辑器：双指滑动转动，点面选中 */
+/** HSV → hex */
+function hsvToHex(h: number, s: number, v: number): string {
+  const c = v * s
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
+  const m = v - c
+  const [r, g, b] =
+    h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x]
+    : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
+  const to = (n: number) => Math.round((n + m) * 255).toString(16).padStart(2, '0')
+  return `#${to(r)}${to(g)}${to(b)}`
+}
+
+/** 色轮 + 明度条 */
+function ColorWheel(props: { color: string; onChange: (hex: string) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const [hsv, setHsv] = useState({ h: 330, s: 0.6, v: 0.95 })
+
+  // 画一次色轮
+  useEffect(() => {
+    const cv = canvasRef.current
+    if (!cv) return
+    const size = cv.width
+    const ctx = cv.getContext('2d')!
+    const img = ctx.createImageData(size, size)
+    const r0 = size / 2
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const dx = x - r0 + 0.5
+        const dy = y - r0 + 0.5
+        const dist = Math.sqrt(dx * dx + dy * dy)
+        const i = (y * size + x) * 4
+        if (dist > r0) { img.data[i + 3] = 0; continue }
+        const h = (Math.atan2(dy, dx) * 180) / Math.PI + 180
+        const sat = Math.min(1, dist / r0)
+        const hex = hsvToHex(h, sat, 1)
+        img.data[i] = parseInt(hex.slice(1, 3), 16)
+        img.data[i + 1] = parseInt(hex.slice(3, 5), 16)
+        img.data[i + 2] = parseInt(hex.slice(5, 7), 16)
+        img.data[i + 3] = dist > r0 - 1 ? Math.round(255 * (r0 - dist)) : 255
+      }
+    }
+    ctx.putImageData(img, 0, 0)
+  }, [])
+
+  const pick = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const cv = canvasRef.current!
+    const rect = cv.getBoundingClientRect()
+    const size = cv.width
+    const dx = ((e.clientX - rect.left) / rect.width) * size - size / 2
+    const dy = ((e.clientY - rect.top) / rect.height) * size - size / 2
+    const dist = Math.min(1, Math.sqrt(dx * dx + dy * dy) / (size / 2))
+    const h = (Math.atan2(dy, dx) * 180) / Math.PI + 180
+    const next = { h, s: dist, v: hsv.v }
+    setHsv(next)
+    props.onChange(hsvToHex(next.h, next.s, next.v))
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch {}
+  }
+
+  const setV = (v: number) => {
+    const next = { ...hsv, v }
+    setHsv(next)
+    props.onChange(hsvToHex(next.h, next.s, next.v))
+  }
+
+  return (
+    <div className="wheel">
+      <canvas
+        ref={canvasRef}
+        width={220}
+        height={220}
+        className="wheel-canvas"
+        onPointerDown={pick}
+        onPointerMove={(e) => { if (e.buttons === 1) pick(e) }}
+      />
+      <div className="wheel-side">
+        <div className="swatch" style={{ background: props.color }} />
+        <code>{props.color.toUpperCase()}</code>
+        <label className="wheel-v">
+          <span>明度</span>
+          <input
+            type="range" min={20} max={100} value={Math.round(hsv.v * 100)}
+            onChange={(e) => setV(Number(e.target.value) / 100)}
+          />
+        </label>
+      </div>
+    </div>
+  )
+}
+
 /** 长按才触发，和 worlDrop 删除世界的手感一致 */
 function HoldButton(props: { label: string; title?: string; onComplete: () => void }) {
   const [holding, setHolding] = useState(false)
@@ -148,6 +239,14 @@ function HoldButton(props: { label: string; title?: string; onComplete: () => vo
 }
 
 function SkinEditor(props: { skin: Skin; onClose: () => void }) {
+  const [baseColor, setBaseColor] = useState<string>(props.skin.baseColor || '')
+  const [draftColor, setDraftColor] = useState<string>(props.skin.baseColor || '#d64c86')
+
+  const applyBase = async () => {
+    await window.sd.skins.update({ id: props.skin.id, patch: { baseColor: draftColor } }).catch(() => {})
+    setBaseColor(draftColor)
+  }
+
   const HOME = { x: -4, y: -18 }
   const [rot, setRot] = useState(HOME)
   const [picked, setPicked] = useState<{ part: string; face: FaceKey } | null>(null)
@@ -204,6 +303,26 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
     setEditingFace({ part: partId, face: faceKey })
   }
 
+  if (!baseColor) {
+    return (
+      <div className="editor">
+        <header className="bar">
+          <button className="back" onClick={props.onClose}>← 返回</button>
+          <div className="spacer" />
+          <span className="hint">{props.skin.name}</span>
+        </header>
+        <div className="setup">
+          <h1>先选一个主色调</h1>
+          <p>选好之后，所有面都会预上这个颜色，再逐个面细调。</p>
+          <ColorWheel color={draftColor} onChange={setDraftColor} />
+          <div className="setup-actions">
+            <button className="primary" onClick={applyBase} disabled={!draftColor}>用这个颜色开始</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   const part = picked ? PARTS.find((p) => p.id === picked.part) : null
   const face = picked ? FACES.find((f) => f.key === picked.face) : null
   const editingPart = editingFace ? PARTS.find((p) => p.id === editingFace.part) : null
@@ -228,7 +347,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
             }}
           >
             {PARTS.map((b) => (
-              <PartBox key={b.id} box={b} picked={picked} editing={editingFace} spread={exploded} />
+              <PartBox key={b.id} box={b} picked={picked} editing={editingFace} spread={exploded} color={baseColor} />
             ))}
           </div>
 
@@ -304,6 +423,8 @@ type Skin = {
   model: 'classic' | 'slim'
   createdAt: string
   hue: number
+  /** 主色调，用户第一次进编辑器时选，之后所有面默认用它 */
+  baseColor?: string
 }
 
 const t = (s: string) => s

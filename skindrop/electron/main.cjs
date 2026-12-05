@@ -112,6 +112,15 @@ ipcMain.handle('sd:skins:rename', async (_e, { id, name }) => {
   return skin
 })
 
+ipcMain.handle('sd:skins:update', async (_e, { id, patch }) => {
+  const store = await readSkins()
+  const skin = store.skins.find((s) => s.id === id)
+  if (!skin) throw new Error('找不到这张皮肤')
+  Object.assign(skin, patch || {})
+  await writeSkins(store)
+  return skin
+})
+
 ipcMain.handle('sd:skins:remove', async (_e, id) => {
   const store = await readSkins()
   store.skins = store.skins.filter((s) => s.id !== id)
