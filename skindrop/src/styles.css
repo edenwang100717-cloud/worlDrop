@@ -420,6 +420,7 @@ body{
 .skin-tile.picking{cursor:pointer}
 .skin-tile.picked{outline:2px solid rgba(214,76,134,.6);outline-offset:-2px}
 .pick-veil{position:absolute;inset:0;z-index:3;border-radius:inherit}
+.skin-tile.picking .card-actions{z-index:6;top:40px}  /* 选中模式下给右上角的勾选圈让位 */
 .pick-check{
   position:absolute;top:10px;right:10px;z-index:4;
   width:20px;height:20px;border-radius:50%;
@@ -430,20 +431,22 @@ body{
 .pick-check.on{background:var(--accent);border-color:var(--accent)}
 
 .pick-bar{
-  position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:41;
-  display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;
-  border-radius:999px;background:rgba(255,255,255,.95);
-  border:1px solid var(--line);box-shadow:0 20px 44px -24px rgba(120,40,75,.5);
-  backdrop-filter:blur(16px);
+  position:fixed;right:26px;bottom:26px;z-index:45;
+  display:flex;align-items:center;gap:10px;
 }
-.pick-count{font-size:12.5px;color:var(--muted)}
+.pick-count{font-size:12px;color:var(--accent-ink);margin-right:4px}
 .pick-cancel{
-  height:34px;min-width:88px;padding:0 16px;border-radius:999px;
-  border:1px solid var(--line-strong);background:#fff;color:var(--text);
-  font:inherit;font-size:13px;font-weight:500;cursor:pointer;
+  height:39px;min-width:88px;padding:0 16px;border:none;border-radius:999px;
+  font-size:12.5px;font-weight:600;color:#3a2f35;background:#fff;cursor:pointer;
+  box-shadow:0 12px 26px -14px rgba(120,40,75,.45);
+  display:inline-flex;align-items:center;justify-content:center;
 }
-.pick-cancel:hover{background:var(--surface-2)}
-.pick-bar .hold-btn{border-radius:999px;min-width:88px}
+.pick-cancel:hover{filter:brightness(.97)}
+.pick-bar .hold-btn{
+  height:39px;min-width:88px;padding:0 16px;border-radius:999px;
+  font-size:12.5px;font-weight:600;color:#3a2f35;border:none;
+  box-shadow:0 12px 26px -14px rgba(120,40,75,.45);
+}
 
 /* 卡片左上角的信息标签，和 worlDrop 世界卡片上的版本标签同款 */
 .card-chips{
