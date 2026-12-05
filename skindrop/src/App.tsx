@@ -122,6 +122,9 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
   const [picked, setPicked] = useState<{ part: string; face: FaceKey } | null>(null)
   const [editingFace, setEditingFace] = useState<{ part: string; face: FaceKey } | null>(null)
   const [exploded, setExploded] = useState(false)
+  const shakeRef = useRef<HTMLDivElement | null>(null)
+  const holdRef = useRef<{ start: number; raf: number; fired: boolean } | null>(null)
+  const firedRef = useRef(false)   // 这一次按压是否已经触发展开
   const sceneRef = useRef<HTMLDivElement | null>(null)
 
   // macOS 触控板双指滑动 = wheel 事件：横向转 Y 轴，纵向转 X 轴
@@ -142,17 +145,59 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
 
   // 鼠标拖拽也能转（触控板之外的备用）
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const HOLD_MS = 2000
+
+  const stopShake = () => {
+    if (shakeRef.current) shakeRef.current.style.transform = 'none'
+    if (holdRef.current) cancelAnimationFrame(holdRef.current.raf)
+    holdRef.current = null
+  }
+
+  const startHold = () => {
+    const start = performance.now()
+    const state = { start, raf: 0, fired: false }
+    holdRef.current = state
+    const step = () => {
+      const cur = holdRef.current
+      if (!cur) return
+      const t = Math.min(1, (performance.now() - cur.start) / HOLD_MS)
+      // 抖动幅度随按住时间变大
+      const amp = 2 + t * t * 9
+      const dx = (Math.random() * 2 - 1) * amp
+      const dy = (Math.random() * 2 - 1) * amp
+      const rotJitter = (Math.random() * 2 - 1) * amp * 0.6
+      if (shakeRef.current) {
+        shakeRef.current.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) rotate(${rotJitter.toFixed(2)}deg)`
+      }
+      if (t >= 1 && !cur.fired) {
+        cur.fired = true
+        firedRef.current = true
+        setExploded((v) => !v)
+        stopShake()
+        return
+      }
+      cur.raf = requestAnimationFrame(step)
+    }
+    state.raf = requestAnimationFrame(step)
+  }
+
   const onPointerDown = (e: React.PointerEvent) => {
     // 场景右下角的按钮不参与拖拽，否则 pointer capture 会吃掉它的 click
     if ((e.target as HTMLElement).closest('.scene-actions')) return
     drag.current = { x: e.clientX, y: e.clientY, moved: false }
+    firedRef.current = false
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    startHold()
   }
   const onPointerMove = (e: React.PointerEvent) => {
     if (!drag.current) return
     const dx = e.clientX - drag.current.x
     const dy = e.clientY - drag.current.y
-    if (Math.abs(dx) + Math.abs(dy) > 4) drag.current.moved = true
+    if (Math.abs(dx) + Math.abs(dy) > 4) {
+      drag.current.moved = true
+      // 一旦开始转动，就不再算长按
+      if (holdRef.current && !holdRef.current.fired) stopShake()
+    }
     drag.current.x = e.clientX
     drag.current.y = e.clientY
     setRot((r) => ({
@@ -162,7 +207,11 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
   }
   const onPointerUp = (e: React.PointerEvent) => {
     const d = drag.current
+    const fired = firedRef.current
     drag.current = null
+    stopShake()
+    firedRef.current = false
+    if (fired) return
     if (!d || d.moved) return
     // 没拖动就是一次点击：用命中测试找出点在哪个面上
     const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('.face') as HTMLElement | null
@@ -188,6 +237,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
 
       <div className="editor-body">
         <div className="scene" ref={sceneRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
+          <div className="shake" ref={shakeRef}>
           <div
             className="model"
             style={{
@@ -200,12 +250,10 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
               <PartBox key={b.id} box={b} picked={picked} editing={editingFace} spread={exploded} />
             ))}
           </div>
+          </div>
 
-          <div className="scene-tip">双指滑动转动 · 点一个面开始编辑</div>
+          <div className="scene-tip">双指滑动转动 · 点一个面开始编辑 · 长按两秒展开四肢</div>
           <div className="scene-actions">
-            <button className="ghost" onClick={() => setExploded((v) => !v)}>
-              {exploded ? '收拢四肢' : '展开四肢'}
-            </button>
             <button
               className="ghost"
               disabled={rot.x === HOME.x && rot.y === HOME.y && !editingFace}
@@ -213,6 +261,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
                 setRot(HOME)
                 setPicked(null)
                 setEditingFace(null)
+                setExploded(false)
               }}
             >
               重置视角

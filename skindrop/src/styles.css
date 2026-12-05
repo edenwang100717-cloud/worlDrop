@@ -179,6 +179,8 @@ body{
   touch-action:none;
 }
 .scene:active{cursor:grabbing}
+.shake{display:grid;place-items:center;will-change:transform}
+.scene{user-select:none}
 .model{
   position:relative;
   transform-style:preserve-3d;
