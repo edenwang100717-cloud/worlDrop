@@ -487,3 +487,16 @@ body{
 }
 .preset:hover{transform:scale(1.12)}
 .preset.on{box-shadow:0 0 0 2px #fff, 0 0 0 3.5px var(--accent)}
+
+/* 页面上的明度条 */
+.page-bright{display:flex;flex-direction:column;gap:8px;width:220px}
+.page-bright span{font-size:11.5px;color:var(--muted)}
+.page-bright input{width:220px;accent-color:var(--accent)}
+
+/* 跳过 */
+.setup-actions{gap:12px}
+.setup-actions .skip{
+  height:36px;padding:0 20px;border-radius:10px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--muted);font:inherit;font-size:13px;font-weight:500;cursor:pointer;
+}
+.setup-actions .skip:hover{background:var(--surface-2);color:var(--text)}

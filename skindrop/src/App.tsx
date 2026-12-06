@@ -387,6 +387,17 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
                   />
                 ))}
               </div>
+              <label className="page-bright">
+                <span>明度</span>
+                <input
+                  type="range" min={20} max={100}
+                  value={Math.round((hexToHsv(draftColor)?.v ?? 1) * 100)}
+                  onChange={(e) => {
+                    const hsv = hexToHsv(draftColor)
+                    if (hsv) setDraftColor(hsvToHex(hsv.h, hsv.s, Number(e.target.value) / 100))
+                  }}
+                />
+              </label>
               <button
                 className="wheel-open"
                 title={`色轮 · ${draftColor.toUpperCase()}`}
@@ -418,6 +429,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
           )}
           <div className="setup-actions">
             <button className="primary" onClick={applyBase} disabled={!draftColor}>用这个颜色开始</button>
+            <button className="skip" onClick={() => setBaseColor('#FFFFFF')}>跳过</button>
           </div>
         </div>
       </div>
