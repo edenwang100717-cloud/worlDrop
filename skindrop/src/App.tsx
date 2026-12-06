@@ -151,10 +151,15 @@ function hexToHsv(hex: string): { h: number; s: number; v: number } | null {
 
 /** 常用色，点一下就选上，不用调色轮 */
 const PRESETS = [
-  '#F2D7BE', '#E0B48C', '#C68A5E', '#8A5A3B',
-  '#F5F5F5', '#C9C9C9', '#8E8E8E', '#3A3A3A',
-  '#D64C86', '#E8792F', '#E8C22F', '#4CAF6E',
-  '#3D7FD6', '#7A5AD6', '#2B2F36', '#FFFFFF',
+  '#D8443C', // 红
+  '#E8792F', // 橙
+  '#E8C22F', // 黄
+  '#4CAF6E', // 绿
+  '#2FB3B3', // 青
+  '#3D7FD6', // 蓝
+  '#7A5AD6', // 紫
+  '#F5F5F5', // 白
+  '#2B2F36', // 黑
 ]
 
 /** 色轮 + 明度条 */
@@ -306,6 +311,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
   const [picked, setPicked] = useState<{ part: string; face: FaceKey } | null>(null)
   const [editingFace, setEditingFace] = useState<{ part: string; face: FaceKey } | null>(null)
   const [exploded, setExploded] = useState(false)
+  const [wheelOpen, setWheelOpen] = useState(false)
   const sceneRef = useRef<HTMLDivElement | null>(null)
 
   // macOS 触控板双指滑动 = wheel 事件：横向转 Y 轴，纵向转 X 轴
@@ -370,24 +376,39 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
           <p>选好之后，所有面都会预上这个颜色，再逐个面细调。</p>
           <div className="setup-body">
             <div className="setup-left">
-              <ColorWheel color={draftColor} onChange={setDraftColor} />
-              <div className="presets">
-                <span className="presets-label">常用色</span>
-                <div className="presets-row">
-                  {PRESETS.map((hex) => (
-                    <button
-                      key={hex}
-                      className={`preset ${draftColor.toLowerCase() === hex.toLowerCase() ? 'on' : ''}`}
-                      style={{ background: hex }}
-                      title={hex}
-                      onClick={() => setDraftColor(hex)}
-                    />
-                  ))}
-                </div>
+              <div className="preset-grid">
+                {PRESETS.map((hex) => (
+                  <button
+                    key={hex}
+                    className={`preset ${draftColor.toLowerCase() === hex.toLowerCase() ? 'on' : ''}`}
+                    style={{ background: hex }}
+                    title={hex}
+                    onClick={() => setDraftColor(hex)}
+                  />
+                ))}
               </div>
+              <button className="wheel-open" onClick={() => setWheelOpen(true)}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" />
+                </svg>
+                色轮 · {draftColor.toUpperCase()}
+              </button>
             </div>
             <ModelPreview color={draftColor} />
           </div>
+
+          {wheelOpen && (
+            <div className="overlay" onClick={() => setWheelOpen(false)}>
+              <div className="dialog wheel-dialog" onClick={(e) => e.stopPropagation()}>
+                <h3>自定义颜色</h3>
+                <ColorWheel color={draftColor} onChange={setDraftColor} />
+                <div className="actions">
+                  <button className="primary" onClick={() => setWheelOpen(false)}>完成</button>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="setup-actions">
             <button className="primary" onClick={applyBase} disabled={!draftColor}>用这个颜色开始</button>
           </div>

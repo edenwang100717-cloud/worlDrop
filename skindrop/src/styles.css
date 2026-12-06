@@ -357,7 +357,7 @@ body{
   gap:10px;padding:24px 24px 34px;
 }
 .setup-body{display:flex;align-items:center;gap:52px;margin-top:18px}
-.setup-left{display:flex;flex-direction:column;gap:16px;width:486px}
+.setup-left{display:flex;flex-direction:column;align-items:flex-start;gap:16px;width:220px}
 .setup-left .presets{margin-top:0}
 
 .setup h1{margin:0;font-size:34px;font-weight:600;letter-spacing:-.035em;line-height:1.15}
@@ -463,11 +463,17 @@ body{
 }
 
 /* 常用色 */
-.presets{display:flex;align-items:center;gap:14px}
-.presets-label{font-size:11.5px;color:var(--muted);flex:none}
-.presets-row{display:flex;gap:8px;flex-wrap:nowrap}
+.preset-grid{display:grid;grid-template-columns:repeat(3,64px);gap:14px}
+.wheel-open{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  width:220px;height:44px;border-radius:12px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--text);font:inherit;font-size:12.5px;font-weight:500;
+  cursor:pointer;letter-spacing:.01em;
+}
+.wheel-open:hover{background:var(--surface-2)}
+.wheel-dialog{width:auto;min-width:420px}
 .preset{
-  width:22px;height:22px;border-radius:50%;cursor:pointer;
+  width:64px;height:64px;border-radius:50%;cursor:pointer;
   border:1px solid rgba(29,20,24,.12);
   box-shadow:0 2px 6px -4px rgba(120,40,75,.6);
   transition:transform .14s var(--ease-out),box-shadow .14s var(--ease-out);
