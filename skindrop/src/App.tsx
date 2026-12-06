@@ -131,10 +131,45 @@ function hsvToHex(h: number, s: number, v: number): string {
   return `#${to(r)}${to(g)}${to(b)}`
 }
 
+function hexToHsv(hex: string): { h: number; s: number; v: number } | null {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!m) return null
+  const n = parseInt(m[1], 16)
+  const r = ((n >> 16) & 255) / 255
+  const g = ((n >> 8) & 255) / 255
+  const b = (n & 255) / 255
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
+  let h = 0
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d) % 6
+    else if (max === g) h = (b - r) / d + 2
+    else h = (r - g) / d + 4
+    h = ((h * 60) % 360 + 360) % 360
+  }
+  return { h, s: max === 0 ? 0 : d / max, v: max }
+}
+
+/** 常用色，点一下就选上，不用调色轮 */
+const PRESETS = [
+  '#F2D7BE', '#E0B48C', '#C68A5E', '#8A5A3B',
+  '#F5F5F5', '#C9C9C9', '#8E8E8E', '#3A3A3A',
+  '#D64C86', '#E8792F', '#E8C22F', '#4CAF6E',
+  '#3D7FD6', '#7A5AD6', '#2B2F36', '#FFFFFF',
+]
+
 /** 色轮 + 明度条 */
 function ColorWheel(props: { color: string; onChange: (hex: string) => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [hsv, setHsv] = useState({ h: 330, s: 0.6, v: 0.95 })
+
+  // 外面（常用色按钮）改了颜色，内部 HSV 跟上，明度条不会脱节
+  useEffect(() => {
+    const next = hexToHsv(props.color)
+    if (next && hsvToHex(hsv.h, hsv.s, hsv.v).toLowerCase() !== props.color.toLowerCase()) {
+      setHsv(next)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.color])
 
   // 画一次色轮
   useEffect(() => {
@@ -336,6 +371,20 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
           <div className="setup-row">
             <ColorWheel color={draftColor} onChange={setDraftColor} />
             <ModelPreview color={draftColor} />
+          </div>
+          <div className="presets">
+            <span className="presets-label">常用色</span>
+            <div className="presets-row">
+              {PRESETS.map((hex) => (
+                <button
+                  key={hex}
+                  className={`preset ${draftColor.toLowerCase() === hex.toLowerCase() ? 'on' : ''}`}
+                  style={{ background: hex }}
+                  title={hex}
+                  onClick={() => setDraftColor(hex)}
+                />
+              ))}
+            </div>
           </div>
           <div className="setup-actions">
             <button className="primary" onClick={applyBase} disabled={!draftColor}>用这个颜色开始</button>

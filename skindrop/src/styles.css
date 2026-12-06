@@ -458,3 +458,16 @@ body{
   border:1px solid rgba(120,40,75,.08);
   backdrop-filter:blur(6px);
 }
+
+/* 常用色 */
+.presets{display:flex;align-items:center;gap:14px;margin-top:2px}
+.presets-label{font-size:11.5px;color:var(--muted);flex:none}
+.presets-row{display:flex;gap:8px}
+.preset{
+  width:22px;height:22px;border-radius:50%;cursor:pointer;
+  border:1px solid rgba(29,20,24,.12);
+  box-shadow:0 2px 6px -4px rgba(120,40,75,.6);
+  transition:transform .14s var(--ease-out),box-shadow .14s var(--ease-out);
+}
+.preset:hover{transform:scale(1.12)}
+.preset.on{box-shadow:0 0 0 2px #fff, 0 0 0 3.5px var(--accent)}
