@@ -353,15 +353,18 @@ body{
 
 /* 选主色调的引导页 */
 .setup{
-  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-  padding:24px;
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:24px 24px 34px;
 }
+.setup-body{display:flex;align-items:center;gap:44px;margin-top:4px}
+.setup-left{display:flex;flex-direction:column;gap:16px;width:486px}
+.setup-left .presets{margin-top:0}
+.setup-left .setup-actions{margin-top:2px}
 .setup h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
 .setup p{margin:0;font-size:13px;color:var(--muted);text-align:center;max-width:420px;line-height:1.7}
-.setup-row{display:flex;align-items:center;gap:48px;margin-top:6px}
-.wheel{display:flex;align-items:center;gap:22px}
+.wheel{display:flex;align-items:center;gap:26px}
 .model-preview{
-  width:240px;height:340px;display:grid;place-items:center;
+  width:260px;height:360px;display:grid;place-items:center;flex:none;
   perspective:2000px;perspective-origin:50% 42%;
 }
 .wheel-canvas{
@@ -460,9 +463,9 @@ body{
 }
 
 /* 常用色 */
-.presets{display:flex;align-items:center;gap:14px;margin-top:2px}
+.presets{display:flex;align-items:center;gap:14px}
 .presets-label{font-size:11.5px;color:var(--muted);flex:none}
-.presets-row{display:flex;gap:8px}
+.presets-row{display:flex;gap:8px;flex-wrap:nowrap}
 .preset{
   width:22px;height:22px;border-radius:50%;cursor:pointer;
   border:1px solid rgba(29,20,24,.12);

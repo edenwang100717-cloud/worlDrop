@@ -368,26 +368,28 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
         <div className="setup">
           <h1>先选一个主色调</h1>
           <p>选好之后，所有面都会预上这个颜色，再逐个面细调。</p>
-          <div className="setup-row">
-            <ColorWheel color={draftColor} onChange={setDraftColor} />
-            <ModelPreview color={draftColor} />
-          </div>
-          <div className="presets">
-            <span className="presets-label">常用色</span>
-            <div className="presets-row">
-              {PRESETS.map((hex) => (
-                <button
-                  key={hex}
-                  className={`preset ${draftColor.toLowerCase() === hex.toLowerCase() ? 'on' : ''}`}
-                  style={{ background: hex }}
-                  title={hex}
-                  onClick={() => setDraftColor(hex)}
-                />
-              ))}
+          <div className="setup-body">
+            <div className="setup-left">
+              <ColorWheel color={draftColor} onChange={setDraftColor} />
+              <div className="presets">
+                <span className="presets-label">常用色</span>
+                <div className="presets-row">
+                  {PRESETS.map((hex) => (
+                    <button
+                      key={hex}
+                      className={`preset ${draftColor.toLowerCase() === hex.toLowerCase() ? 'on' : ''}`}
+                      style={{ background: hex }}
+                      title={hex}
+                      onClick={() => setDraftColor(hex)}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="setup-actions">
+                <button className="primary" onClick={applyBase} disabled={!draftColor}>用这个颜色开始</button>
+              </div>
             </div>
-          </div>
-          <div className="setup-actions">
-            <button className="primary" onClick={applyBase} disabled={!draftColor}>用这个颜色开始</button>
+            <ModelPreview color={draftColor} />
           </div>
         </div>
       </div>
