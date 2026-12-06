@@ -385,11 +385,11 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
                   ))}
                 </div>
               </div>
-              <div className="setup-actions">
-                <button className="primary" onClick={applyBase} disabled={!draftColor}>用这个颜色开始</button>
-              </div>
             </div>
             <ModelPreview color={draftColor} />
+          </div>
+          <div className="setup-actions">
+            <button className="primary" onClick={applyBase} disabled={!draftColor}>用这个颜色开始</button>
           </div>
         </div>
       </div>

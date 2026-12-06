@@ -359,7 +359,7 @@ body{
 .setup-body{display:flex;align-items:center;gap:52px;margin-top:18px}
 .setup-left{display:flex;flex-direction:column;gap:16px;width:486px}
 .setup-left .presets{margin-top:0}
-.setup-left .setup-actions{margin-top:2px}
+
 .setup h1{margin:0;font-size:34px;font-weight:600;letter-spacing:-.035em;line-height:1.15}
 .setup p{margin:0;font-size:13px;color:var(--muted);text-align:center;max-width:460px;line-height:1.7}
 .wheel{display:flex;align-items:center;gap:26px}
@@ -376,7 +376,7 @@ body{
 .wheel-side code{font-size:12px;color:var(--muted);letter-spacing:.04em}
 .wheel-v{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--muted)}
 .wheel-v input{width:132px;accent-color:var(--accent)}
-.setup-actions{margin-top:8px}
+.setup-actions{margin-top:26px;display:flex;justify-content:center;width:100%}
 .setup-actions .primary{height:36px;padding:0 22px;border-radius:10px;font:inherit;font-size:13px;font-weight:500;border:none;background:var(--accent);color:#fff;cursor:pointer}
 .setup-actions .primary:hover{background:var(--accent-ink)}
 
