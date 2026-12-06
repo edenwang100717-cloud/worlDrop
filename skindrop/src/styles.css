@@ -356,12 +356,12 @@ body{
   flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:10px;padding:24px 24px 34px;
 }
-.setup-body{display:flex;align-items:center;gap:44px;margin-top:4px}
+.setup-body{display:flex;align-items:center;gap:52px;margin-top:18px}
 .setup-left{display:flex;flex-direction:column;gap:16px;width:486px}
 .setup-left .presets{margin-top:0}
 .setup-left .setup-actions{margin-top:2px}
-.setup h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
-.setup p{margin:0;font-size:13px;color:var(--muted);text-align:center;max-width:420px;line-height:1.7}
+.setup h1{margin:0;font-size:34px;font-weight:600;letter-spacing:-.035em;line-height:1.15}
+.setup p{margin:0;font-size:13px;color:var(--muted);text-align:center;max-width:460px;line-height:1.7}
 .wheel{display:flex;align-items:center;gap:26px}
 .model-preview{
   width:260px;height:360px;display:grid;place-items:center;flex:none;
