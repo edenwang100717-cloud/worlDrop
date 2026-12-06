@@ -29,15 +29,18 @@ type Box = {
 }
 
 // 坐标以模型左上角为原点，单位是皮肤像素；整体 16 宽 × 32 高
-// 摆成跑步姿势：四肢绕关节转开，被躯干挡住的内侧面也能点到
-const PARTS: Box[] = [
-  { id: 'head', label: '头', w: 8, h: 8, d: 8, x: 4, y: 0, spread: { y: -3 } },
-  { id: 'body', label: '躯干', w: 8, h: 12, d: 4, x: 4, y: 8 },
-  { id: 'armL', label: '左臂', w: 4, h: 12, d: 4, x: 0, y: 8, spread: { x: -3 } },
-  { id: 'armR', label: '右臂', w: 4, h: 12, d: 4, x: 12, y: 8, spread: { x: 3 } },
-  { id: 'legL', label: '左腿', w: 4, h: 12, d: 4, x: 4, y: 20, spread: { x: -1.5, y: 1.5 } },
-  { id: 'legR', label: '右腿', w: 4, h: 12, d: 4, x: 8, y: 20, spread: { x: 1.5, y: 1.5 } },
-]
+// 经典（Steve）手臂 4px，纤细（Alex）3px，其余部位一致
+function partsOf(slim: boolean): Box[] {
+  const armW = slim ? 3 : 4
+  return [
+    { id: 'head', label: '头', w: 8, h: 8, d: 8, x: 4, y: 0, spread: { y: -3 } },
+    { id: 'body', label: '躯干', w: 8, h: 12, d: 4, x: 4, y: 8 },
+    { id: 'armL', label: '左臂', w: armW, h: 12, d: armW, x: 4 - armW, y: 8, spread: { x: -3 } },
+    { id: 'armR', label: '右臂', w: armW, h: 12, d: armW, x: 12, y: 8, spread: { x: 3 } },
+    { id: 'legL', label: '左腿', w: 4, h: 12, d: 4, x: 4, y: 20, spread: { x: -1.5, y: 1.5 } },
+    { id: 'legR', label: '右腿', w: 4, h: 12, d: 4, x: 8, y: 20, spread: { x: 1.5, y: 1.5 } },
+  ]
+}
 
 const FACES = [
   { key: 'front', label: '正面' },
@@ -248,7 +251,7 @@ function ColorWheel(props: { color: string; onChange: (hex: string) => void }) {
 }
 
 /** 只读的模型预览：用在选主色调那一步 */
-function ModelPreview(props: { color: string }) {
+function ModelPreview(props: { color: string; slim?: boolean }) {
   return (
     <div className="model-preview">
       <div
@@ -259,7 +262,7 @@ function ModelPreview(props: { color: string }) {
           transform: 'rotateX(-6deg) rotateY(-22deg)',
         }}
       >
-        {PARTS.map((b) => (
+        {partsOf(Boolean(props.slim)).map((b) => (
           <PartBox key={b.id} box={b} picked={null} editing={null} spread={false} color={props.color} />
         ))}
       </div>
@@ -422,7 +425,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
                 </div>
                 <div className="wheel-dialog-body">
                   <ColorWheel color={draftColor} onChange={setDraftColor} />
-                  <ModelPreview color={draftColor} />
+                  <ModelPreview color={draftColor} slim={props.skin.model === 'slim'} />
                 </div>
               </div>
             </div>
@@ -436,6 +439,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
     )
   }
 
+  const PARTS = partsOf(props.skin.model === 'slim')
   const part = picked ? PARTS.find((p) => p.id === picked.part) : null
   const face = picked ? FACES.find((f) => f.key === picked.face) : null
   const editingPart = editingFace ? PARTS.find((p) => p.id === editingFace.part) : null
@@ -459,7 +463,7 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
               transform: `rotateX(${rot.x}deg) rotateY(${rot.y}deg)`,
             }}
           >
-            {PARTS.map((b) => (
+            {partsOf(props.skin.model === 'slim').map((b) => (
               <PartBox key={b.id} box={b} picked={picked} editing={editingFace} spread={exploded} color={baseColor} />
             ))}
           </div>
