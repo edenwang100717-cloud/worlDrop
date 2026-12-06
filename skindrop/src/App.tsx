@@ -387,12 +387,16 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
                   />
                 ))}
               </div>
-              <button className="wheel-open" onClick={() => setWheelOpen(true)}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <button
+                className="wheel-open"
+                title={`色轮 · ${draftColor.toUpperCase()}`}
+                aria-label="色轮"
+                onClick={() => setWheelOpen(true)}
+              >
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" />
                 </svg>
-                色轮 · {draftColor.toUpperCase()}
               </button>
             </div>
             <ModelPreview color={draftColor} />
