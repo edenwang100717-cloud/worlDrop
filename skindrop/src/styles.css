@@ -471,7 +471,14 @@ body{
 }
 .wheel-open:hover{background:var(--surface-2);color:var(--accent);transform:translateY(-1px)}
 .wheel-open{transition:background .16s var(--ease-out),color .16s var(--ease-out),transform .16s var(--ease-out)}
-.wheel-dialog{width:auto;min-width:420px}
+.wheel-dialog{width:auto;min-width:680px}
+.wheel-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.wheel-dialog-head .primary{
+  height:34px;padding:0 18px;border-radius:9px;border:none;
+  background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer;
+}
+.wheel-dialog-body{display:flex;align-items:center;gap:28px}
+.wheel-dialog .model-preview{width:200px;height:290px}
 .preset{
   width:64px;height:64px;border-radius:50%;cursor:pointer;
   border:1px solid rgba(29,20,24,.12);

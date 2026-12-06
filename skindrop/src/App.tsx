@@ -405,10 +405,13 @@ function SkinEditor(props: { skin: Skin; onClose: () => void }) {
           {wheelOpen && (
             <div className="overlay" onClick={() => setWheelOpen(false)}>
               <div className="dialog wheel-dialog" onClick={(e) => e.stopPropagation()}>
-                <h3>自定义颜色</h3>
-                <ColorWheel color={draftColor} onChange={setDraftColor} />
-                <div className="actions">
+                <div className="wheel-dialog-head">
+                  <h3>自定义颜色</h3>
                   <button className="primary" onClick={() => setWheelOpen(false)}>完成</button>
+                </div>
+                <div className="wheel-dialog-body">
+                  <ColorWheel color={draftColor} onChange={setDraftColor} />
+                  <ModelPreview color={draftColor} />
                 </div>
               </div>
             </div>
