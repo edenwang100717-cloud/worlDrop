@@ -1942,8 +1942,11 @@ select {
 /* 皮肤流程的粉色蔓延 */
 .skin-ripple{
   position:fixed;inset:0;z-index:70;pointer-events:none;
-  background:radial-gradient(circle at 50% 50%, rgba(214,76,134,.28), rgba(214,76,134,.12) 55%, rgba(214,76,134,0) 85%);
-  animation:skinSpread .6s cubic-bezier(.22,.9,.3,1) forwards;
+  background:radial-gradient(circle at var(--rx, 50%) var(--ry, 50%), rgba(214,76,134,.30), rgba(214,76,134,.12) 55%, rgba(214,76,134,0) 85%);
+  animation:skinSpread .8s cubic-bezier(.22,.9,.3,1) forwards;
 }
-@keyframes skinSpread{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(140% at 50% 50%)}}
+@keyframes skinSpread{
+  from{clip-path:circle(0% at var(--rx, 50%) var(--ry, 50%))}
+  to{clip-path:circle(150% at var(--rx, 50%) var(--ry, 50%))}
+}
 .skin-official{display:flex;flex-direction:column;gap:8px;align-items:flex-start}

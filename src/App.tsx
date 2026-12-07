@@ -35,7 +35,7 @@ export default function App() {
   const [skinDrop, setSkinDrop] = useState<{ dataUrl: string; fileName: string } | null>(null)
   const [skinPick, setSkinPick] = useState<string[]>([])
   const [skinBusy, setSkinBusy] = useState('')
-  const [ripple, setRipple] = useState(false)
+  const [ripple, setRipple] = useState<{ x: number; y: number } | null>(null)
   const [skinResult, setSkinResult] = useState<string | null>(null)
   const [undoStack, setUndoStack] = useState<Array<{ id: string; label: string; run: () => Promise<void> }>>([])
   const [identityWarn, setIdentityWarn] = useState<{ world: World; kind: string } | null>(null)
@@ -988,9 +988,12 @@ export default function App() {
             // 拖进来的是一张皮肤：问一下要装到哪里
             const dataUrl = await wd.readAsDataUrl(skins[0].path).catch(() => null)
             if (dataUrl) {
+              // 落点开始蔓延，紧接着弹出落位弹窗
+              setRipple({ x: e.clientX, y: e.clientY })
               setSkinDrop({ dataUrl, fileName: skins[0].filename || 'skin.png' })
               setSkinPick(worlds.map((w) => w.id))
               setSkinResult(null)
+              window.setTimeout(() => setRipple(null), 900)
               return
             }
           }
@@ -1467,7 +1470,12 @@ export default function App() {
         </div>
       )}
 
-      {ripple && <div className="skin-ripple" />}
+      {ripple && (
+        <div
+          className="skin-ripple"
+          style={{ ['--rx' as any]: `${ripple.x}px`, ['--ry' as any]: `${ripple.y}px` }}
+        />
+      )}
 
       {skinDrop && (
         <div className="overlay" onClick={() => { setSkinDrop(null); setSkinResult(null) }}>
@@ -1502,14 +1510,13 @@ export default function App() {
                       disabled={!skinPick.length || Boolean(skinBusy)}
                       onClick={async () => {
                         setSkinBusy('csl')
-                        setRipple(true)
                         try {
                           const r = await wd.skin.ensureCSL({ worldIds: skinPick })
                           const ok = r.installed?.length || 0
                           const bad = r.failed?.length || 0
                           setSkinResult(`装好 ${ok} 个世界${bad ? `，${bad} 个失败（没有对应版本）` : ''}`)
                           setWorlds(await wd.worlds.list())
-                        } catch (e: any) { setSkinResult(cleanErr(e)) } finally { setSkinBusy(''); setRipple(false) }
+                        } catch (e: any) { setSkinResult(cleanErr(e)) } finally { setSkinBusy('') }
                       }}
                     >
                       {skinBusy === 'csl' ? '正在下载皮肤模组…' : '自动下载皮肤模组'}
