@@ -32,3 +32,6 @@ drafts/
 skindrop/
 site/
 drafts/
+
+# 交接文档：本地保留
+HANDOFF.md
