@@ -2739,8 +2739,31 @@ async function buildCrashReport(world, crash) {
       const name = world.accountMode === 'offline'
         ? (world.offlineName || world.playerName || identity.name)
         : (identity.type === 'premium' ? identity.name : (world.offlineName || identity.name))
-      const skinDir = path.join(dir, 'CustomSkinLoader', 'LocalSkin', 'skins')
+      const cslRoot = path.join(dir, 'CustomSkinLoader')
+      const skinDir = path.join(cslRoot, 'LocalSkin', 'skins')
       await fs.mkdir(skinDir, { recursive: true })
+      // CSL 默认不一定启用本地皮肤源，这里补一份最小配置
+      try {
+        const cfgPath = path.join(cslRoot, 'CustomSkinLoader.json')
+        let cfg = null
+        try { cfg = JSON.parse(await fs.readFile(cfgPath, 'utf8')) } catch {}
+        if (!cfg) {
+          cfg = {
+            version: '15.0.0',
+            buildNumber: 15,
+            loadlist: [
+              { name: 'LocalSkin', type: 'local', root: 'CustomSkinLoader/LocalSkin' },
+              { name: 'Mojang', type: 'Mojang', apiRoot: 'https://api.mojang.com' },
+            ],
+          }
+        } else {
+          cfg.loadlist = Array.isArray(cfg.loadlist) ? cfg.loadlist : []
+          if (!cfg.loadlist.some((l) => String(l?.name || '').toLowerCase() === 'localskin')) {
+            cfg.loadlist.unshift({ name: 'LocalSkin', type: 'local', root: 'CustomSkinLoader/LocalSkin' })
+          }
+        }
+        await fs.writeFile(cfgPath, JSON.stringify(cfg, null, 2))
+      } catch {}
       const target = path.join(skinDir, `${name}.png`)
       const tmp = `${target}.tmp`
       await fs.writeFile(tmp, buf)
