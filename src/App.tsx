@@ -1958,6 +1958,7 @@ function NewWorldDialog(props: {
   const [hint, setHint] = useState<string | null>(null)
   const [link, setLink] = useState<string | null>(null)
   const [showCode, setShowCode] = useState(false)
+  const [success, setSuccess] = useState(false)
   const [embedded, setEmbedded] = useState(false)
   const ref = useRef<HTMLInputElement>(null)
 
@@ -2397,6 +2398,7 @@ function AuthDialog(props: {
   const [hint, setHint] = useState<string | null>(null)
   const [link, setLink] = useState<string | null>(null)
   const [showCode, setShowCode] = useState(false)
+  const [success, setSuccess] = useState(false)
   const [embedded, setEmbedded] = useState(false)
 
   useEffect(() => {
@@ -2421,8 +2423,11 @@ function AuthDialog(props: {
     try {
       const res = await wd.auth.start(draftId.trim())
       if (res?.cancelled) { setPhase('idle'); return }
-      setPhase('done')
+      // 登录成功后直接收尾：短暂显示成功，再自动关掉弹窗
+      setPhase('idle')
+      setSuccess(true)
       props.onSignedIn(res.account)
+      window.setTimeout(() => props.onClose(), 900)
     } catch (e: any) {
       setPhase('error')
       setError(cleanErr(e))
@@ -2434,9 +2439,17 @@ function AuthDialog(props: {
   return (
     <div className="overlay" onClick={props.onClose}>
       <div className="dialog wide" onClick={(e) => e.stopPropagation()}>
-        <h3>{props.account && phase === 'idle' ? t('正版已登录') : t('正版登录')}</h3>
+        <h3>
+          {success ? t('登录成功') : props.account && phase === 'idle' ? t('正版已登录') : t('正版登录')}
+        </h3>
 
-        {props.account && phase === 'idle' ? (
+        {success && (
+          <p className="dialog-note">
+            {tf('已登录：{0}', props.account?.name || '')}
+          </p>
+        )}
+
+        {!success && props.account && phase === 'idle' ? (
           <>
             <p className="dialog-note">
               {tf('当前账号：{0}', props.account.name)}
@@ -2464,6 +2477,17 @@ function AuthDialog(props: {
                   <button className="linkish" onClick={() => wd.openExternal('https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade')}>
                     {t('去注册')}
                   </button>
+                </p>
+              </>
+            )}
+
+            {phase === 'idle' && !props.account && (
+              <>
+                <p className="dialog-note">
+                  {t('用微软账号登录后，可以进入正版服务器，并使用微软服务器上的皮肤。')}
+                </p>
+                <p className="dialog-note">
+                  {t('登录信息只保存在本机，启动器不会上传到任何第三方。')}
                 </p>
               </>
             )}
