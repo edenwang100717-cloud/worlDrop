@@ -18,6 +18,14 @@ const ok = (name, pass, extra = '') => {
   results.push({ name, pass, extra })
   console.log(`${pass ? '✓' : '✗'} ${name}${extra ? ' — ' + extra : ''}`)
 }
+// 测试夹具：/tmp 会被清掉，所以每次现场生成
+execSync(`rm -rf /tmp/fx && mkdir -p /tmp/fx/mod/META-INF /tmp/fx/shader/shaders && \
+  printf '{"schemaVersion":1,"id":"dummy","name":"Dummy Mod","version":"1.0.0","depends":{"fabric-api":"*"}}' > /tmp/fx/mod/fabric.mod.json && \
+  printf '{"schemaVersion":1,"id":"fabric","name":"Fabric API","version":"0.1.0"}' > /tmp/fx/mod/META-INF/mods.toml && \
+  printf '// dummy\n' > /tmp/fx/shader/shaders/dummy.vsh && \
+  cd /tmp/fx/mod && zip -q /tmp/dummy.jar fabric.mod.json META-INF/mods.toml && \
+  cd /tmp/fx/shader && zip -q /tmp/Complementary.zip shaders/dummy.vsh`)
+
 const TAG = String(Date.now()).slice(-4)
 const created = []
 
@@ -100,7 +108,7 @@ ok('搜索面板开合 + 点外部关闭', panelOpen && (await win.locator('.pan
 
 await win.locator('.bar-right button').last().click(); await win.waitForTimeout(600)
 const settingRows = await win.locator('.dialog .setting-label strong').allInnerTexts()
-ok('设置项顺序', settingRows.join('→') === '外观→语言→玩家名→游戏内存→正版登录', settingRows.join('→'))
+ok('设置项顺序', settingRows.join('→') === '外观→语言→账号→玩家名→游戏内存', settingRows.join('→'))
 await win.keyboard.press('Escape'); await win.waitForTimeout(400)
 
 await win.click('.pack-fab'); await win.waitForTimeout(700)
