@@ -1383,27 +1383,27 @@ export default function App() {
           <div className="dialog" onClick={(e) => e.stopPropagation()}>
             <h3>
               {identityWarn.kind === 'offlineWorldPremium'
-                ? t('这个存档是离线存档')
-                : t('这个存档属于正版账号')}
+                ? t('这是离线存档')
+                : t('这是正版存档')}
             </h3>
             {identityWarn.kind === 'offlineWorldPremium' ? (
               <>
                 <p className="dialog-note">
-                  {tf('启动器会做什么：用离线身份「{0}」启动，不碰你的正版账号', identityWarn.world.offlineName || '')}
+                  {tf('该存档创建于离线模式。继续将以离线身份「{0}」启动，不使用当前正版账号。', identityWarn.world.offlineName || '')}
                 </p>
                 <p className="dialog-note">
-                  {t('可能后果：这次游戏里看不到正版皮肤，正版账号的进度也不会出现在这个存档里')}
+                  {t('游戏内不会显示正版皮肤，正版账号在该存档中的角色进度也不会出现')}
                 </p>
               </>
             ) : (
               <>
                 <p className="dialog-note">
                   {identityWarn.kind === 'premiumWorldOffline'
-                    ? tf('启动器会做什么：以离线身份「{0}」进入，游戏会把它当成一个新角色', identity?.name || '')
-                    : tf('启动器会做什么：用当前正版账号「{0}」进入，游戏会把它当成一个新角色', identity?.name || '')}
+                    ? tf('该存档属于正版账号。当前未登录该账号，继续将以离线身份「{0}」启动，游戏会创建一名新角色。', identity?.name || '')
+                    : tf('该存档属于另一个正版账号。继续将以当前账号「{0}」启动，游戏会创建一名新角色。', identity?.name || '')}
                 </p>
                 <p className="dialog-note">
-                  {t('可能后果：你原来的背包、坐标和进度属于另一个角色，这里不会显示，但不会被删除')}
+                  {t('原角色的物品、坐标与进度保留在存档中，本次不会显示')}
                 </p>
               </>
             )}
@@ -2673,6 +2673,7 @@ function SettingsDialog(props: {
   playerName: string
   account: { name: string; uuid: string } | null
   onOpenAuth: () => void
+  onSignOut: () => Promise<void>
   onRenameLocked?: () => void
   memoryMB: number
   memMin: number
@@ -2736,6 +2737,22 @@ function SettingsDialog(props: {
 
         <div className="setting-row">
           <div className="setting-label">
+            <strong>{t('账号')}</strong>
+            <p>
+              {props.account
+                ? tf('已登录正版：{0}', props.account.name)
+                : t('未登录正版，当前使用离线身份')}
+            </p>
+          </div>
+          {props.account ? (
+            <HoldButton label={t('退出登录')} onComplete={async () => { await props.onSignOut(); }} />
+          ) : (
+            <button className="ghost" onClick={props.onOpenAuth}>{t('登录正版')}</button>
+          )}
+        </div>
+
+        <div className="setting-row">
+          <div className="setting-label">
             <strong>{t('玩家名')}</strong>
             <p>
               {props.account
@@ -2762,16 +2779,6 @@ function SettingsDialog(props: {
             max={props.memMax}
             onCommit={(v) => props.onChange({ memoryMB: v })}
           />
-        </div>
-
-        <div className="setting-row">
-          <div className="setting-label">
-            <strong>{t('正版登录')}</strong>
-            <p>{props.account ? tf('已登录：{0}', props.account.name) : t('登录后可进入正版服务器并显示皮肤')}</p>
-          </div>
-          <button className="ghost small" onClick={props.onOpenAuth}>
-            {props.account ? t('账号') : t('登录')}
-          </button>
         </div>
 
         <div className="dialog-actions">
