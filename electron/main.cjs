@@ -2736,9 +2736,12 @@ async function buildCrashReport(world, crash) {
       if (!world) continue
       const dir = worldDir(id)
       // 这个世界的玩家名：离线世界用它，正版世界用账号名
-      const name = world.accountMode === 'offline'
-        ? (world.offlineName || world.playerName || identity.name)
-        : (identity.type === 'premium' ? identity.name : (world.offlineName || identity.name))
+      // 文件名必须和进游戏时用的玩家名完全一致，否则 CSL 找不到
+      const st = await readSettings()
+      const launchName = world.accountMode === 'offline'
+        ? (st.playerName || world.playerName || world.offlineName || identity.name)
+        : (identity.type === 'premium' ? identity.name : (st.playerName || world.offlineName || identity.name))
+      const name = String(launchName || 'Player').trim()
       const cslRoot = path.join(dir, 'CustomSkinLoader')
       const skinDir = path.join(cslRoot, 'LocalSkin', 'skins')
       await fs.mkdir(skinDir, { recursive: true })
