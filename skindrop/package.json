@@ -16,5 +16,6 @@
     "electron": "^45.5.0",
     "esbuild": "^0.28.2"
   },
-  "buildNumber": 53
+  "buildNumber": 53,
+  "license": "SEE LICENSE IN ../LICENSE"
 }

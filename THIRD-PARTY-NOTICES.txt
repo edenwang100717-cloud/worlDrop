@@ -1,0 +1,11 @@
+worlDrop 使用了以下第三方组件，它们各自保留原有版权与许可：
+
+- electron 45.5.0 — MIT
+- react 19.3.1 — MIT
+- react-dom 19.3.1 — MIT
+- adm-zip 0.6.1 — MIT
+- @xmcl/core 2.16.3 — MIT
+- esbuild 0.28.2 — MIT
+
+These components are distributed under their own licenses (MIT and others).
+Copyright notices of the respective authors are retained in their packages.

@@ -48,6 +48,8 @@ mkdir -p "$RES/app/node_modules"
 cp -RL node_modules/adm-zip "$RES/app/node_modules/"
 test -f "$RES/app/node_modules/adm-zip/package.json" || { echo "依赖没打进去，退出"; exit 1; }
 cp build/app.icns "$RES/app.icns"
+# 许可与第三方声明随包分发
+cp LICENSE THIRD-PARTY-NOTICES.txt "$RES/"
 
 echo "[5/6] 临时签名（ad-hoc）"
 xattr -cr "$APP" 2>/dev/null || true

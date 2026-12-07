@@ -197,3 +197,15 @@ mc/                   spike 装出来的共享 assets/libraries
 - 皮肤功能尚未接入（品牌资产已在 `brand-skindrop/`）
 - 正版登录需要自备 Microsoft 应用 ID
 - 只测过 macOS，Windows 版未经完整验证
+
+## 许可
+
+本项目以 **PolyForm Noncommercial License 1.0.0** 授权：可以自由阅读、修改、自己使用，
+学校、慈善机构和政府机构也可以使用。
+
+**不授予商业许可，今后也不会授予。** 销售、付费分发、集成进收费产品、作为收费服务的
+一部分、或在营利性业务中使用，一律禁止，且不接受商业授权申请。
+
+worlDrop 是非官方项目，与 Mojang Studios / Microsoft 无关。
+第三方组件（Electron、React、adm-zip 等）保留其原有许可，见 `THIRD-PARTY-NOTICES.txt`。
+
