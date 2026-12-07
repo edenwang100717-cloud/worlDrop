@@ -31,6 +31,7 @@ const HOLD_PREFETCH = HOLD_RING_DELAY + Math.round(HOLD_SWEEP * 0.5)
 export default function App() {
   const [worlds, setWorlds] = useState<World[]>([])
   const [identity, setIdentity] = useState<Identity | null>(null)
+  const [identityWarn, setIdentityWarn] = useState<{ world: World; kind: string } | null>(null)
   const [versions, setVersions] = useState<string[]>(FALLBACK_VERSIONS)
   const [creating, setCreating] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -794,7 +795,16 @@ export default function App() {
     }
   }
 
-  const startWorld = async (w: World) => {
+  const startWorld = async (w: World, allowMismatch = false) => {
+    if (!allowMismatch && identity) {
+      const kind = w.accountMode === 'premium'
+        ? (identity.type !== 'premium' ? 'premiumWorldOffline' : (w.premiumUuid && identity.uuid !== w.premiumUuid ? 'premiumWorldOther' : null))
+        : (identity.type === 'premium' ? 'offlineWorldPremium' : null)
+      if (kind) {
+        setIdentityWarn({ world: w, kind })
+        return
+      }
+    }
     if (runningIds.includes(w.id)) {
       await wd.worlds.stop(w.id)
       setRunningIds((ids) => ids.filter((x) => x !== w.id))
@@ -803,7 +813,7 @@ export default function App() {
     }
     setLaunching((prev) => ({ ...prev, [w.id]: { message: t('准备启动') } }))
     try {
-      await wd.worlds.launch(w.id)
+      await wd.worlds.launch(w.id, { allowMismatch })
     } catch (e: any) {
       const msg = cleanErr(e)
       setLaunching((prev) => {
@@ -1368,6 +1378,52 @@ export default function App() {
         </div>
       )}
 
+      {identityWarn && (
+        <div className="overlay" onClick={() => setIdentityWarn(null)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <h3>
+              {identityWarn.kind === 'offlineWorldPremium'
+                ? t('这个存档是离线存档')
+                : t('这个存档属于正版账号')}
+            </h3>
+            {identityWarn.kind === 'offlineWorldPremium' ? (
+              <>
+                <p className="dialog-note">
+                  {tf('启动器会做什么：用离线身份「{0}」启动，不碰你的正版账号', identityWarn.world.offlineName || '')}
+                </p>
+                <p className="dialog-note">
+                  {t('可能后果：这次游戏里看不到正版皮肤，正版账号的进度也不会出现在这个存档里')}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="dialog-note">
+                  {identityWarn.kind === 'premiumWorldOffline'
+                    ? tf('启动器会做什么：以离线身份「{0}」进入，游戏会把它当成一个新角色', identity?.name || '')
+                    : tf('启动器会做什么：用当前正版账号「{0}」进入，游戏会把它当成一个新角色', identity?.name || '')}
+                </p>
+                <p className="dialog-note">
+                  {t('可能后果：你原来的背包、坐标和进度属于另一个角色，这里不会显示，但不会被删除')}
+                </p>
+              </>
+            )}
+            <div className="dialog-actions">
+              <button className="ghost" onClick={() => setIdentityWarn(null)}>{t('取消')}</button>
+              <button
+                className="primary"
+                onClick={() => {
+                  const w = identityWarn.world
+                  setIdentityWarn(null)
+                  void startWorld(w, true)
+                }}
+              >
+                {t('继续启动')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {askRemove && (
         <ConfirmDialog
           title={t('移除这个模组？')}
@@ -1608,8 +1664,7 @@ function WorldCard(props: {
         <div className="card-actions">
           <button
             className="icon-btn"
-            title={props.blocked || (props.running ? t('关闭游戏') : t('运行'))}
-            disabled={Boolean(props.blocked) && !props.running}
+            title={props.blocked ? tf('{0}，点击可查看说明', props.blocked) : (props.running ? t('关闭游戏') : t('运行'))}
             onClick={props.onPlay}
           >
             {props.running ? <IconStop /> : <IconPlay />}
@@ -2332,17 +2387,18 @@ function AuthDialog(props: {
   return (
     <div className="overlay" onClick={props.onClose}>
       <div className="dialog wide" onClick={(e) => e.stopPropagation()}>
-        <h3>{t('正版登录')}</h3>
+        <h3>{props.account && phase === 'idle' ? t('正版已登录') : t('正版登录')}</h3>
 
         {props.account && phase === 'idle' ? (
           <>
-            <p className="dialog-note">{tf('已登录：{0}', props.account.name)}</p>
+            <p className="dialog-note">
+              {tf('当前账号：{0}', props.account.name)}
+            </p>
+            <p className="dialog-note">
+              {t('用这个账号启动的世界会使用微软服务器上的皮肤，其他服务器也能看到')}
+            </p>
             <div className="dialog-actions">
-              <button className="ghost" onClick={props.onClose}>{t('关闭')}</button>
-              <HoldButton
-                label={t('退出登录')}
-                onComplete={async () => { await props.onSignOut(); props.onClose() }}
-              />
+              <button className="primary" onClick={props.onClose}>{t('知道了')}</button>
             </div>
           </>
         ) : (

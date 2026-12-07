@@ -2538,7 +2538,7 @@ async function buildCrashReport(world, crash) {
     return { world: copy, fromUuid, toUuid }
   })
 
-  ipcMain.handle('wd:world:launch', async (event, worldId) => {
+  ipcMain.handle('wd:world:launch', async (event, worldId, opts = {}) => {
     const store = await readStore()
     const world = store.worlds.find((w) => w.id === worldId)
     if (!world) throw new Error('世界不存在')
@@ -2547,12 +2547,17 @@ async function buildCrashReport(world, crash) {
     // 身份闸：正版世界只能用创建它的那个正版账号打开；
     // 离线世界永远用建它时的离线名打开（即使当前登录了正版）
     const identity = await currentIdentity()
+    const allowMismatch = Boolean(opts && opts.allowMismatch)
     if (world.accountMode === 'premium') {
-      if (identity.type !== 'premium') {
-        throw new Error('这个存档属于正版账号，请先登录正版后再打开')
+      const mismatch = identity.type !== 'premium'
+        || (world.premiumUuid && identity.uuid !== world.premiumUuid)
+      if (mismatch && !allowMismatch) {
+        throw new Error('身份与这个存档不匹配')
       }
-      if (world.premiumUuid && identity.uuid !== world.premiumUuid) {
-        throw new Error('这个存档属于另一个正版账号，不能用当前账号打开')
+      if (mismatch && allowMismatch) {
+        // 用户确认继续：以当前身份新建角色
+        if (identity.type !== 'premium') world.__forceOfflineName = identity.name
+        world.__forceAccountName = identity.name
       }
     } else {
       const offlineName = world.offlineName || world.playerName || identity.name
@@ -2673,6 +2678,7 @@ async function buildCrashReport(world, crash) {
         memoryMB: world.memoryMB || clampMemory((await readSettings()).memoryMB),
         quickPlayWorld,
         playerName: world.__forceOfflineName
+          || world.__forceAccountName
           || world.playerName
           || (await readSettings()).playerName
           || 'Player',

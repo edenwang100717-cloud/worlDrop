@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld('wd', {
     remove: (id) => ipcRenderer.invoke('wd:world:remove', id),
     install: (payload) => ipcRenderer.invoke('wd:world:install', payload),
     addProject: (payload) => ipcRenderer.invoke('wd:world:addProject', payload),
-    launch: (id) => ipcRenderer.invoke('wd:world:launch', id),
+    launch: (id, opts) => ipcRenderer.invoke('wd:world:launch', id, opts),
     duplicate: (payload) => ipcRenderer.invoke('wd:world:duplicate', payload),
     stop: (id) => ipcRenderer.invoke('wd:world:stop', id),
     recover: (payload) => ipcRenderer.invoke('wd:world:recover', payload),
