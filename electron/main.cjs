@@ -1150,7 +1150,29 @@ function registerIpc() {
       await fs.cp(src, dest, { recursive: true, force: true }).catch(() => {})
       await fs.rm(src, { recursive: true, force: true }).catch(() => {})
     }
-    return true
+    return { ok: true, trashPath: dest, world }
+  })
+
+  /** 撤回删除：把世界从回收站搬回来并重新入列 */
+  ipcMain.handle('wd:world:restore', async (_e, { world, trashPath }) => {
+    const store = await readStore()
+    if (!world?.id) throw new Error('缺少世界信息')
+    if (store.worlds.some((w) => w.id === world.id)) {
+      throw new Error('这个世界已经在列表里了')
+    }
+    const dest = worldDir(world.id)
+    await fs.mkdir(path.dirname(dest), { recursive: true })
+    if (trashPath) {
+      try {
+        await fs.rename(trashPath, dest)
+      } catch {
+        await fs.cp(trashPath, dest, { recursive: true, force: true })
+        await fs.rm(trashPath, { recursive: true, force: true }).catch(() => {})
+      }
+    }
+    store.worlds.unshift(world)
+    await writeStore(store)
+    return store.worlds
   })
 
   async function installIntoWorld({ worldId, items, force }) {

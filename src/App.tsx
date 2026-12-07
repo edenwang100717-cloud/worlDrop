@@ -31,6 +31,7 @@ const HOLD_PREFETCH = HOLD_RING_DELAY + Math.round(HOLD_SWEEP * 0.5)
 export default function App() {
   const [worlds, setWorlds] = useState<World[]>([])
   const [identity, setIdentity] = useState<Identity | null>(null)
+  const [undoStack, setUndoStack] = useState<Array<{ id: string; label: string; run: () => Promise<void> }>>([])
   const [identityWarn, setIdentityWarn] = useState<{ world: World; kind: string } | null>(null)
   const [notice, setNotice] = useState<{ title: string; body: string; action?: 'login' } | null>(null)
   const [versions, setVersions] = useState<string[]>(FALLBACK_VERSIONS)
@@ -250,9 +251,33 @@ export default function App() {
   }
 
   const removeWorld = async (w: World) => {
-    await wd.worlds.remove(w.id)
+    const res = await wd.worlds.remove(w.id)
     setWorlds((prev) => prev.filter((x) => x.id !== w.id))
     push(tf('已删除「{0}」', w.name))
+    // 撤回：从回收站搬回来
+    setUndoStack((prev) => [
+      ...prev.slice(-2),
+      {
+        id: `${w.id}-remove-${Date.now()}`,
+        label: tf('删除「{0}」', w.name),
+        run: async () => {
+          const list = await wd.worlds.restore({ world: w, trashPath: res?.trashPath || null })
+          setWorlds(list)
+        },
+      },
+    ])
+  }
+
+  const runUndo = async () => {
+    const top = undoStack[undoStack.length - 1]
+    if (!top) { push(t('没有可撤回的操作')); return }
+    setUndoStack((prev) => prev.slice(0, -1))
+    try {
+      await top.run()
+      push(tf('已撤回：{0}', top.label), 'ok')
+    } catch (e: any) {
+      push(cleanErr(e), 'err')
+    }
   }
 
   // 离线时先确认一次，再走真正的安装
@@ -431,10 +456,24 @@ export default function App() {
     const value = renaming.value.trim()
     if (!value) { setRenaming({ ...renaming, error: t('名字不能为空') }); return }
     try {
+      const prevName = renaming.world.name
       const next = await wd.worlds.rename({ worldId: renaming.world.id, name: value })
       setWorlds((prev) => prev.map((x) => (x.id === next.id ? next : x)))
       setRenaming(null)
       push(t('已重命名'), 'ok')
+      if (prevName !== next.name) {
+        setUndoStack((prev) => [
+          ...prev.slice(-2),
+          {
+            id: `${next.id}-rename-${Date.now()}`,
+            label: tf('重命名为「{0}」', next.name),
+            run: async () => {
+              const back = await wd.worlds.rename({ worldId: next.id, name: prevName })
+              setWorlds((list) => list.map((x) => (x.id === back.id ? back : x)))
+            },
+          },
+        ])
+      }
     } catch (e: any) {
       setRenaming({ ...renaming, error: cleanErr(e) })
     }
@@ -1341,6 +1380,19 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <button
+        className={`undo-fab ${undoStack.length ? '' : 'off'}`}
+        title={undoStack.length ? tf('撤回：{0}', undoStack[undoStack.length - 1].label) : t('没有可撤回的操作')}
+        aria-label={t('撤回')}
+        onClick={runUndo}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 7 4 12l5 5" />
+          <path d="M4 12h9a6 6 0 0 1 0 12" opacity="0" />
+          <path d="M20 12a6 6 0 0 0-6-6H8" />
+        </svg>
+      </button>
 
       {cardMenu && (
         <div
