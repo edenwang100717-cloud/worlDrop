@@ -2080,7 +2080,13 @@ function publicAccount(account) {
     const send = (p) => {
       try { event.sender.send('wd:auth:progress', p) } catch {}
     }
+    // 每次登录都要把上一轮残留的状态清掉：
+    // 上次登录结束时窗口关闭会把 loginWindowClosed 置 true，
+    // 不清掉的话这次一开窗就会被判成"已关闭"，网页闪一下就没了
     authCancelled = false
+    loginWindowClosed = false
+    loginWindowError = null
+    if (loginWindow && loginWindow.isDestroyed()) loginWindow = null
 
     // 调试用：截图/演示时伪造登录错误，例如 WD_FAKE_AUTH=no_game
     if (process.env.WD_FAKE_AUTH) {
@@ -2164,6 +2170,11 @@ function publicAccount(account) {
   ipcMain.handle('wd:auth:cancel', () => { authCancelled = true; return true })
 
   ipcMain.handle('wd:auth:signout', async () => {
+    // 退出登录时也复位登录窗口状态，避免下次登录被上一轮的状态卡住
+    authCancelled = false
+    loginWindowClosed = false
+    loginWindowError = null
+    closeLoginWindow()
     const s = await readSettings()
     const next = { ...s }
     delete next.account
