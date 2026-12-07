@@ -27,3 +27,8 @@ vite.config.ts
 # skinDrop 复用上级的依赖目录
 skindrop/node_modules
 drafts/
+
+# 暂不公开：本机保留，不进仓库
+skindrop/
+site/
+drafts/
