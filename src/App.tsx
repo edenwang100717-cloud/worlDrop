@@ -32,6 +32,7 @@ export default function App() {
   const [worlds, setWorlds] = useState<World[]>([])
   const [identity, setIdentity] = useState<Identity | null>(null)
   const [identityWarn, setIdentityWarn] = useState<{ world: World; kind: string } | null>(null)
+  const [notice, setNotice] = useState<{ title: string; body: string } | null>(null)
   const [versions, setVersions] = useState<string[]>(FALLBACK_VERSIONS)
   const [creating, setCreating] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -548,7 +549,7 @@ export default function App() {
   useEffect(() => {
     const off = wd.onProgress((p: any) => {
       if (p?.worldId !== 'pack') return
-      setPackRunning({ pct: p.pct || 0, message: p.message || '正在打包' })
+      setPackRunning({ pct: p.pct || 0, message: p.message || t('正在打包') })
     })
     return off
   }, [])
@@ -571,7 +572,7 @@ export default function App() {
     // 文件名可能被改过，输出路径跟着换（仍默认在同一个目录）
     const dir = packOut.replace(/\/[^/]+$/, '')
     const finalOut = `${dir}/${name.replace(/\.zip$/i, '')}.zip`
-    setPackRunning({ pct: 0, message: '正在打包' })
+    setPackRunning({ pct: 0, message: t('正在打包') })
     try {
       const r = await wd.pack.create({ worldIds: packIds, outPath: finalOut })
       setPackRunning(null)
@@ -797,11 +798,23 @@ export default function App() {
 
   const startWorld = async (w: World, allowMismatch = false) => {
     if (!allowMismatch && identity) {
-      const kind = w.accountMode === 'premium'
-        ? (identity.type !== 'premium' ? 'premiumWorldOffline' : (w.premiumUuid && identity.uuid !== w.premiumUuid ? 'premiumWorldOther' : null))
-        : (identity.type === 'premium' ? 'offlineWorldPremium' : null)
-      if (kind) {
-        setIdentityWarn({ world: w, kind })
+      if (w.accountMode === 'premium') {
+        if (identity.type !== 'premium') {
+          setNotice({
+            title: t('离线状态无法打开'),
+            body: t('这个存档创建于正版模式。请先在设置里登录正版账号，再打开它。'),
+          })
+          return
+        }
+        if (w.premiumUuid && identity.uuid !== w.premiumUuid) {
+          setNotice({
+            title: t('账号不匹配'),
+            body: t('这个存档属于另一个正版账号。可以用右键菜单把它复制一份给当前账号。'),
+          })
+          return
+        }
+      } else if (identity.type === 'premium') {
+        setIdentityWarn({ world: w, kind: 'offlineWorldPremium' })
         return
       }
     }
@@ -1378,13 +1391,23 @@ export default function App() {
         </div>
       )}
 
+      {notice && (
+        <div className="overlay" onClick={() => setNotice(null)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <h3>{notice.title}</h3>
+            <p className="dialog-note">{notice.body}</p>
+            <div className="dialog-actions">
+              <button className="primary" onClick={() => setNotice(null)}>{t('知道了')}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {identityWarn && (
         <div className="overlay" onClick={() => setIdentityWarn(null)}>
           <div className="dialog" onClick={(e) => e.stopPropagation()}>
             <h3>
-              {identityWarn.kind === 'offlineWorldPremium'
-                ? t('这是离线存档')
-                : t('这是正版存档')}
+              {t('这是离线存档')}
             </h3>
             {identityWarn.kind === 'offlineWorldPremium' ? (
               <>
@@ -1642,8 +1665,7 @@ function WorldCard(props: {
       draggable
       onDragStart={props.onWorldDragStart}
       onDragEnd={props.onWorldDragEnd}
-      className={`world ${props.dragging ? 'dragging' : ''} ${props.dropSide ? 'drop-' + props.dropSide : ''} ${dragOver ? 'is-over' : ''} ${busy ? 'is-busy' : ''} ${props.blocked ? 'is-locked' : ''}`}
-      title={props.blocked || undefined}
+      className={`world ${props.dragging ? 'dragging' : ''} ${props.dropSide ? 'drop-' + props.dropSide : ''} ${dragOver ? 'is-over' : ''} ${busy ? 'is-busy' : ''}`}
       onDragOver={props.onDragOver}
       onDragEnter={props.onDragOver}
       onDragLeave={props.onDragLeave}
@@ -1671,7 +1693,7 @@ function WorldCard(props: {
         <div className="card-actions">
           <button
             className="icon-btn"
-            title={props.blocked ? tf('{0}，点击可查看说明', props.blocked) : (props.running ? t('关闭游戏') : t('运行'))}
+            title={props.running ? t('关闭游戏') : t('运行')}
             onClick={props.onPlay}
           >
             {props.running ? <IconStop /> : <IconPlay />}

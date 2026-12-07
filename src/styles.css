@@ -1872,16 +1872,5 @@ select {
 .badge.mode.premium { background: rgba(23, 163, 74, 0.16); color: #0f7a37; }
 .badge.mode.offline { background: rgba(120, 128, 140, 0.16); color: #4a5361; }
 
-/* 身份不匹配：压暗 + 锁，不靠颜色单独表达 */
-.world.is-locked .cover { filter: grayscale(0.5); opacity: 0.55; }
-.world.is-locked .meta { opacity: 0.6; }
-.world.is-locked:hover { transform: none; }
-.world.is-locked::after {
-  content: '🔒';
-  position: absolute; left: 50%; top: 42%;
-  transform: translate(-50%, -50%);
-  font-size: 22px; opacity: 0.75;
-  pointer-events: none;
-}
 .icon-btn:disabled { opacity: .4; cursor: default; }
 .icon-btn:disabled:hover { background: rgba(255,255,255,.88); border-color: rgba(16,22,34,.09); }
