@@ -208,7 +208,8 @@ async function writeStoreLocked(store, opts) {
   const json = JSON.stringify(store, null, 2)
   const tmp = `${file}.${process.pid}.${++writeSeq}.tmp`
   await fs.writeFile(tmp, json)
-  try { await fs.copyFile(file, `${file}.bak`) } catch {}
+  // 主文件解析失败时不要把损坏内容覆盖到 .bak，否则最后一份好备份也没了
+  if (prev) { try { await fs.copyFile(file, `${file}.bak`) } catch {} }
   await fs.rename(tmp, file)
 
   traceStore({
