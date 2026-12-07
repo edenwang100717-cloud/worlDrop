@@ -420,6 +420,7 @@ const en: Record<string, string> = {
   '暂不处理': 'Not now',
   '暂时跳过': 'Skip for now',
   '未定': 'Auto',
+  '这个存档没有截图': 'No screenshot for this world',
   '原版': 'Vanilla',
   '未找到结果': 'No results',
   '未检测到 Java': 'No Java detected',

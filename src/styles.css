@@ -1874,3 +1874,36 @@ select {
 
 .icon-btn:disabled { opacity: .4; cursor: default; }
 .icon-btn:disabled:hover { background: rgba(255,255,255,.88); border-color: rgba(16,22,34,.09); }
+
+/* 存档列表悬停预览：内容来自存档目录里的 icon.png */
+.save-preview {
+  position: fixed;
+  z-index: 60;
+  width: 248px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 50px -26px rgba(16, 22, 34, 0.5);
+  pointer-events: none;
+}
+.save-preview img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  image-rendering: pixelated;
+  display: block;
+}
+.save-preview-empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+}
+.save-preview-meta { display: flex; flex-direction: column; gap: 2px; padding: 8px 4px 2px; }
+.save-preview-meta strong { font-size: 13px; font-weight: 600; }
+.save-preview-meta span { font-size: 11.5px; color: var(--muted); }

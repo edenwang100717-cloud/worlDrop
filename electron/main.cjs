@@ -1896,8 +1896,19 @@ function findBundles(dir, depth = 1) {
           const du = await fs.stat(full)
           lastPlayed = du.mtimeMs
         } catch {}
+        // 官方启动器也是这样显示世界图标的：存档目录下的 icon.png
+        let icon = null
+        try {
+          const iconPath = path.join(full, 'icon.png')
+          const st = fsSync.statSync(iconPath)
+          if (st.size > 0 && st.size < 2 * 1024 * 1024) {
+            icon = `data:image/png;base64,${(await fs.readFile(iconPath)).toString('base64')}`
+          }
+        } catch {}
+
         saves.push({
           dirName: e.name,
+          icon,
           name: data?.LevelName || e.name,
           version: data?.Version?.Name || null,
           lastPlayed,

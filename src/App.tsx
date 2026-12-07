@@ -2298,6 +2298,7 @@ function ImportPanel(props: {
   const [saves, setSaves] = useState<{ dir: string | null; saves: any[] } | null>(props.initial || null)
   const [chosen, setChosen] = useState<Record<string, boolean>>({})
   const [importing, setImporting] = useState<string | null>(null)
+  const [hover, setHover] = useState<{ save: any; rect: DOMRect; dialog: DOMRect | null } | null>(null)
   const count = Object.values(chosen).filter(Boolean).length
 
   const fmtDate = (ms: number) => {
@@ -2349,7 +2350,16 @@ function ImportPanel(props: {
           {saves.saves.map((s: any) => {
             const key = s.path || s.dirName
             return (
-              <label key={key} className={`save-row ${chosen[key] ? 'on' : ''}`}>
+              <label
+                key={key}
+                className={`save-row ${chosen[key] ? 'on' : ''}`}
+                onMouseEnter={(e) => {
+                  const row = e.currentTarget.getBoundingClientRect()
+                  const dlg = e.currentTarget.closest('.dialog')?.getBoundingClientRect()
+                  setHover({ save: s, rect: row, dialog: dlg || null })
+                }}
+                onMouseLeave={() => setHover((h) => (h?.save === s ? null : h))}
+              >
                 <input
                   type="checkbox"
                   checked={Boolean(chosen[key])}
@@ -2363,6 +2373,35 @@ function ImportPanel(props: {
               </label>
             )
           })}
+        </div>
+      )}
+
+      {hover && (
+        <div
+          className="save-preview"
+          style={(() => {
+            const W = 248
+            // 优先放在弹窗右侧，右边放不下就放左侧，都没有就贴着窗口边
+            const right = hover.dialog ? hover.dialog.right + 14 : hover.rect.right + 14
+            const left = right + W <= window.innerWidth - 12
+              ? right
+              : (hover.dialog ? hover.dialog.left - W - 14 : hover.rect.left - W - 14)
+            const top = Math.min(
+              Math.max(12, hover.rect.top + hover.rect.height / 2 - 150),
+              window.innerHeight - 330,
+            )
+            return { left: Math.max(12, left), top }
+          })()}
+        >
+          {hover.save.icon ? (
+            <img src={hover.save.icon} alt="" />
+          ) : (
+            <div className="save-preview-empty">{t('这个存档没有截图')}</div>
+          )}
+          <div className="save-preview-meta">
+            <strong>{hover.save.name}</strong>
+            <span>{hover.save.version || '?'} · {hover.save.lastPlayed ? fmtDate(hover.save.lastPlayed) : ''}</span>
+          </div>
         </div>
       )}
 
@@ -2967,6 +3006,7 @@ function Onboarding(props: {
   const [saves, setSaves] = useState<{ dir: string | null; saves: any[] } | null>(null)
   const [chosen, setChosen] = useState<Record<string, boolean>>({})
   const [importing, setImporting] = useState<string | null>(null)
+  const [hover, setHover] = useState<{ save: any; rect: DOMRect; dialog: DOMRect | null } | null>(null)
   const count = Object.values(chosen).filter(Boolean).length
 
   const fmtDate = (ms: number) => {
