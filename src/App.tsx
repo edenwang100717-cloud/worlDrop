@@ -1515,6 +1515,13 @@ export default function App() {
           playerName={playerName}
           account={account}
           onOpenAuth={() => { setSettingsOpen(false); setAuthOpen(true) }}
+          onSignOut={async () => {
+            await wd.auth.signout()
+            setAccount(null)
+            wd.identity().then((id: Identity) => setIdentity(id)).catch(() => {})
+            wd.worlds.list().then((list: World[]) => setWorlds(list)).catch(() => {})
+            push(t('已退出正版账号'))
+          }}
           onRenameLocked={() => setRenameLocked(true)}
           memoryMB={memoryMB}
           memMin={memMin}
@@ -2083,7 +2090,7 @@ function MigrateDialog(props: {
 }
 
 /** 需要长按才能触发的按钮：红色从左往右填满才算数，松手即取消 */
-function HoldButton(props: { label: string; ms?: number; dwell?: number; onComplete: () => void }) {
+function HoldButton(props: { label: string; ms?: number; dwell?: number; resetAfter?: number; onComplete: () => void }) {
   const ms = props.ms || 1300
   const dwell = props.dwell ?? 300
   const [holding, setHolding] = useState(false)
@@ -2120,6 +2127,10 @@ function HoldButton(props: { label: string; ms?: number; dwell?: number; onCompl
           setFull(false)
           setDone(true)
           props.onComplete()
+          // 有些地方（比如退出登录）按钮不会立刻消失，完成后自动复位
+          if (props.resetAfter) {
+            window.setTimeout(() => setDone(false), props.resetAfter)
+          }
         }, ms + dwell)
       }}
       onPointerUp={stop}
@@ -2745,7 +2756,7 @@ function SettingsDialog(props: {
             </p>
           </div>
           {props.account ? (
-            <HoldButton label={t('退出登录')} onComplete={async () => { await props.onSignOut(); }} />
+            <HoldButton label={t('退出登录')} resetAfter={700} onComplete={async () => { await props.onSignOut(); }} />
           ) : (
             <button className="ghost" onClick={props.onOpenAuth}>{t('登录正版')}</button>
           )}
