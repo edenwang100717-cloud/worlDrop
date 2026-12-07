@@ -61,6 +61,29 @@ const worldDir = (id) => path.join(dataDir(), 'worlds', id)
 
 /* ────────────────────────── store ────────────────────────── */
 
+/** 当前启动身份：优先正版账号，否则用离线名 */
+async function currentIdentity() {
+  const st = await readSettings()
+  if (st.account && st.account.uuid && st.account.name) {
+    return { type: 'premium', name: st.account.name, uuid: st.account.uuid }
+  }
+  const name = (st.playerName || 'Player').trim() || 'Player'
+  return { type: 'offline', name, uuid: auth.offlineUuid(name) }
+}
+
+/** 老世界没有 accountMode，统一按离线世界迁移（幂等） */
+async function migrateWorldModes(store, playerName) {
+  let changed = false
+  for (const w of store.worlds || []) {
+    if (w.accountMode === 'offline' || w.accountMode === 'premium') continue
+    w.accountMode = 'offline'
+    w.offlineName = w.offlineName || playerName
+    changed = true
+  }
+  if (changed) await writeStore(store)
+  return store
+}
+
 async function readStore() {
   const file = storeFile()
   try {
@@ -1025,8 +1048,12 @@ function registerIpc() {
     return out
   })
 
+  ipcMain.handle('wd:identity', async () => currentIdentity())
+
   ipcMain.handle('wd:worlds', async () => {
     const store = await readStore()
+    const st = await readSettings()
+    await migrateWorldModes(store, (st.playerName || 'Player').trim() || 'Player')
     // 老记录没有版本信息：读一次 jar 里声明的范围补上（有磁盘缓存，不会每次都扫）
     let changed = false
     for (const world of store.worlds) {
@@ -1061,10 +1088,15 @@ function registerIpc() {
       throw new Error(`已存在名为「${finalName}」的世界`)
     }
 
+    const identity = await currentIdentity()
     const id = crypto.randomUUID()
     const world = {
       id,
       name: finalName,
+      // 世界建的时候定了身份，之后不会变
+      accountMode: identity.type === 'premium' ? 'premium' : 'offline',
+      offlineName: identity.type === 'premium' ? '' : identity.name,
+      premiumUuid: identity.type === 'premium' ? identity.uuid : '',
       mcVersion,
       loader: !loader || loader === 'auto' ? 'auto' : loader,
       hue: HUES[store.worlds.length % HUES.length],
@@ -2440,11 +2472,95 @@ async function buildCrashReport(world, crash) {
   return lines.join('\n').slice(0, 16000)
 }
 
+  /** 复制世界：给另一个身份用（离线 → 正版、换正版账号） */
+  ipcMain.handle('wd:world:duplicate', async (_e, { id, target }) => {
+    const store = await readStore()
+    const src = store.worlds.find((w) => w.id === id)
+    if (!src) throw new Error('世界不存在')
+    if (running.has(id)) throw new Error('这个世界正在运行，先关掉游戏再复制')
+
+    const identity = await currentIdentity()
+    const mode = target === 'premium' ? 'premium' : 'offline'
+    if (mode === 'premium' && identity.type !== 'premium') {
+      throw new Error('需要登录正版账号才能创建正版世界')
+    }
+
+    const norm = (v) => String(v || '').trim().toLowerCase()
+    const taken = new Set(store.worlds.map((w) => norm(w.name)))
+    const base = `${src.name}${mode === 'premium' ? '（正版）' : '（离线）'}`
+    let name = base
+    for (let i = 2; taken.has(norm(name)); i++) name = `${base} ${i}`
+
+    const newId = crypto.randomUUID()
+    const fromDir = worldDir(id)
+    const toDir = worldDir(newId)
+    // 先复制到临时目录，成功再改名，中途失败不会留下半成品世界
+    const tmpDir = `${toDir}.tmp-${Date.now()}`
+    let fromUuid = src.accountMode === 'premium'
+      ? src.premiumUuid
+      : auth.offlineUuid(src.offlineName || src.playerName || 'Player')
+    const toUuid = mode === 'premium' ? identity.uuid : auth.offlineUuid(identity.name)
+    try {
+      await fs.mkdir(path.dirname(tmpDir), { recursive: true })
+      await fs.cp(fromDir, tmpDir, { recursive: true })
+      // 复制玩家的角色数据到目标身份
+      if (fromUuid && toUuid && fromUuid !== toUuid) {
+        for (const sub of ['playerdata', 'advancements', 'stats']) {
+          const dir = path.join(tmpDir, sub)
+          for (const suf of ['.dat', '.dat_old', '.json']) {
+            const from = path.join(dir, `${fromUuid}${suf}`)
+            const to = path.join(dir, `${toUuid}${suf}`)
+            try {
+              if (await fs.stat(to).then(() => true).catch(() => false)) continue
+              await fs.copyFile(from, to)
+            } catch {}
+          }
+        }
+      }
+      await fs.rename(tmpDir, toDir)
+    } catch (e) {
+      await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {})
+      throw new Error(`复制失败：${e.message}`)
+    }
+
+    const copy = {
+      ...src,
+      id: newId,
+      name,
+      accountMode: mode,
+      premiumUuid: mode === 'premium' ? identity.uuid : '',
+      offlineName: mode === 'offline' ? identity.name : (src.offlineName || ''),
+      copiedFrom: src.id,
+      createdAt: new Date().toISOString(),
+    }
+    store.worlds.unshift(copy)
+    await writeStore(store)
+    return { world: copy, fromUuid, toUuid }
+  })
+
   ipcMain.handle('wd:world:launch', async (event, worldId) => {
     const store = await readStore()
     const world = store.worlds.find((w) => w.id === worldId)
     if (!world) throw new Error('世界不存在')
     if (running.has(worldId)) throw new Error('这个世界已经在运行了')
+
+    // 身份闸：正版世界只能用创建它的那个正版账号打开；
+    // 离线世界永远用建它时的离线名打开（即使当前登录了正版）
+    const identity = await currentIdentity()
+    if (world.accountMode === 'premium') {
+      if (identity.type !== 'premium') {
+        throw new Error('这个存档属于正版账号，请先登录正版后再打开')
+      }
+      if (world.premiumUuid && identity.uuid !== world.premiumUuid) {
+        throw new Error('这个存档属于另一个正版账号，不能用当前账号打开')
+      }
+    } else {
+      const offlineName = world.offlineName || world.playerName || identity.name
+      if (identity.type === 'premium') {
+        // 用离线身份进这个存档，不能借正版账号名
+        world.__forceOfflineName = offlineName
+      }
+    }
 
     const mcRoot = path.join(dataDir(), 'mc')
     const gameDir = worldDir(worldId)
@@ -2556,8 +2672,13 @@ async function buildCrashReport(world, crash) {
         javaPath,
         memoryMB: world.memoryMB || clampMemory((await readSettings()).memoryMB),
         quickPlayWorld,
-        playerName: world.playerName || (await readSettings()).playerName || 'Player',
+        playerName: world.__forceOfflineName
+          || world.playerName
+          || (await readSettings()).playerName
+          || 'Player',
         account: await (async () => {
+          // 离线世界即使在正版登录状态下也用离线身份启动
+          if (world.__forceOfflineName) return null
           const st = await readSettings()
           if (!st.account) return null
           try {

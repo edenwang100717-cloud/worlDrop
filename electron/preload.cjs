@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron')
 contextBridge.exposeInMainWorld('wd', {
   platform: process.platform,
   pathForFile: (file) => webUtils.getPathForFile(file),
+  identity: () => ipcRenderer.invoke('wd:identity'),
   worlds: {
     list: () => ipcRenderer.invoke('wd:worlds'),
     create: (payload) => ipcRenderer.invoke('wd:world:create', payload),
@@ -10,6 +11,7 @@ contextBridge.exposeInMainWorld('wd', {
     install: (payload) => ipcRenderer.invoke('wd:world:install', payload),
     addProject: (payload) => ipcRenderer.invoke('wd:world:addProject', payload),
     launch: (id) => ipcRenderer.invoke('wd:world:launch', id),
+    duplicate: (payload) => ipcRenderer.invoke('wd:world:duplicate', payload),
     stop: (id) => ipcRenderer.invoke('wd:world:stop', id),
     recover: (payload) => ipcRenderer.invoke('wd:world:recover', payload),
     removeItem: (payload) => ipcRenderer.invoke('wd:world:removeItem', payload),

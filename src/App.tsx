@@ -30,6 +30,7 @@ const HOLD_PREFETCH = HOLD_RING_DELAY + Math.round(HOLD_SWEEP * 0.5)
 
 export default function App() {
   const [worlds, setWorlds] = useState<World[]>([])
+  const [identity, setIdentity] = useState<Identity | null>(null)
   const [versions, setVersions] = useState<string[]>(FALLBACK_VERSIONS)
   const [creating, setCreating] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -139,6 +140,7 @@ export default function App() {
       setWorlds(list)
       if (list[0]) setTargetId(list[0].id)
     })
+    wd.identity().then((id: Identity) => setIdentity(id)).catch(() => {})
     loadVersions()
     document.body.classList.add(`platform-${wd.platform}`)
   }, [])
@@ -223,6 +225,25 @@ export default function App() {
     } catch (e: any) {
       // 名字重复之类的错误留在弹窗里显示
       return cleanErr(e).replace(/^已存在名为/, t('已存在名为'))
+    }
+  }
+
+  /** 当前身份能不能打开这个世界 */
+  const blockReason = (w: World) => {
+    if (!identity) return null
+    if (w.accountMode !== 'premium') return null
+    if (identity.type !== 'premium') return t('需要用正版账号打开这个存档')
+    if (w.premiumUuid && identity.uuid !== w.premiumUuid) return t('这个存档属于另一个正版账号')
+    return null
+  }
+
+  const duplicateWorld = async (w: World, target: 'premium' | 'offline') => {
+    try {
+      const r = await wd.worlds.duplicate({ id: w.id, target })
+      setWorlds((prev) => [r.world, ...prev])
+      push(tf('已复制为「{0}」', r.world.name))
+    } catch (e: any) {
+      push(cleanErr(e))
     }
   }
 
@@ -974,6 +995,7 @@ export default function App() {
             <div key={`slot-${w.id}`} className={`world-slot ${packMode ? 'picking' : ''} ${packIds.includes(w.id) ? 'selected' : ''}`}>
             <WorldCard
               world={w}
+              blocked={blockReason(w)}
               busy={busy === w.id}
               dragOver={dragOver === w.id}
               onDragOver={(e) => {
@@ -1327,6 +1349,18 @@ export default function App() {
               setCardMenu(null)
               setRenaming({ world: w, value: w.name, error: null })
             }}>{t('重命名')}</button>
+            {cardMenu.world.accountMode === 'premium' ? (
+              <button onClick={() => { const w = cardMenu.world; setCardMenu(null); duplicateWorld(w, 'offline') }}>
+                {t('复制为离线世界')}
+              </button>
+            ) : (
+              <button
+                disabled={identity?.type !== 'premium'}
+                onClick={() => { const w = cardMenu.world; setCardMenu(null); duplicateWorld(w, 'premium') }}
+              >
+                {t('复制为正版世界')}
+              </button>
+            )}
             <button className="danger" onClick={() => { const w = cardMenu.world; setCardMenu(null); setConfirmDelete(w) }}>
               {t('删除')}
             </button>
@@ -1390,10 +1424,18 @@ export default function App() {
           builtin={clientIdBuiltin}
           account={account}
           onClientId={async (v) => { setClientId(v); await wd.auth.setClientId(v) }}
-          onSignedIn={(acc) => { setAccount(acc); if (acc?.name) void changeSetting({ playerName: acc.name }) }}
+          onSignedIn={(acc) => {
+            setAccount(acc)
+            if (acc?.name) void changeSetting({ playerName: acc.name })
+            // 身份变了，世界卡片的可打开状态要立刻刷新
+            wd.identity().then((id: Identity) => setIdentity(id)).catch(() => {})
+            wd.worlds.list().then((list: World[]) => setWorlds(list)).catch(() => {})
+          }}
           onSignOut={async () => {
             await wd.auth.signout()
             setAccount(null)
+            wd.identity().then((id: Identity) => setIdentity(id)).catch(() => {})
+            wd.worlds.list().then((list: World[]) => setWorlds(list)).catch(() => {})
           }}
           onClose={() => setAuthOpen(false)}
         />
@@ -1524,6 +1566,8 @@ function WorldCard(props: {
   onWorldDragEnd: () => void
   dropSide: 'before' | 'after' | null
   dragging: boolean
+  /** 不适合当前身份时给出原因，卡片会变灰并禁用运行 */
+  blocked?: string | null
 }) {
   const { world, busy, dragOver, launching, running } = props
   const mods = world.mods.length
@@ -1535,7 +1579,8 @@ function WorldCard(props: {
       draggable
       onDragStart={props.onWorldDragStart}
       onDragEnd={props.onWorldDragEnd}
-      className={`world ${props.dragging ? 'dragging' : ''} ${props.dropSide ? 'drop-' + props.dropSide : ''} ${dragOver ? 'is-over' : ''} ${busy ? 'is-busy' : ''}`}
+      className={`world ${props.dragging ? 'dragging' : ''} ${props.dropSide ? 'drop-' + props.dropSide : ''} ${dragOver ? 'is-over' : ''} ${busy ? 'is-busy' : ''} ${props.blocked ? 'is-locked' : ''}`}
+      title={props.blocked || undefined}
       onDragOver={props.onDragOver}
       onDragEnter={props.onDragOver}
       onDragLeave={props.onDragLeave}
@@ -1554,11 +1599,19 @@ function WorldCard(props: {
           <span className={`badge loader ${world.loader === 'auto' ? 'auto' : ''}`}>
             {LOADER_LABEL[world.loader] || t('未定')}
           </span>
+          <span className={`badge mode ${world.accountMode === 'premium' ? 'premium' : 'offline'}`}>
+            {world.accountMode === 'premium' ? t('正版') : t('离线')}
+          </span>
           {running && <span className="live">{t('运行中')}</span>}
         </div>
 
         <div className="card-actions">
-          <button className="icon-btn" title={props.running ? t('关闭游戏') : t('运行')} onClick={props.onPlay}>
+          <button
+            className="icon-btn"
+            title={props.blocked || (props.running ? t('关闭游戏') : t('运行'))}
+            disabled={Boolean(props.blocked) && !props.running}
+            onClick={props.onPlay}
+          >
             {props.running ? <IconStop /> : <IconPlay />}
           </button>
           <button className="icon-btn" title={t('升级世界')} onClick={props.onChangeVersion}>
