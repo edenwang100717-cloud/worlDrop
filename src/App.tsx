@@ -2186,6 +2186,12 @@ function MigrateDialog(props: {
                     <em>{report.missing.join('、')}</em>
                   </div>
                 )}
+                {(report as any).disabled?.length > 0 && (
+                  <div className="warn-line">
+                    {tf('其中光影已自动禁用 {0} 个', (report as any).disabled.length)}
+                    <em>{(report as any).disabled.join('、')}</em>
+                  </div>
+                )}
                 {report.local?.length > 0 && (
                   <div className="warn-line">
                     {tf('本地文件无法迁移 {0} 个', report.local.length)}

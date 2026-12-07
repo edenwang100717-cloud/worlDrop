@@ -1755,7 +1755,20 @@ function findBundles(dir, depth = 1) {
         }
         if (!picked?.version) {
           record.staleFor = mcVersion
-          report.missing.push(record.title)
+          // 没有适配新版本的文件：光影直接禁用，别让它带着旧包去崩
+          if (isShader) {
+            const dir = dirOf('shaderpack')
+            try {
+              const file = path.join(dir, record.filename)
+              await fs.rename(file, file + '.disabled')
+            } catch {}
+            record.enabled = false
+            report.missing.push(record.title)
+            report.disabled = (report.disabled || [])
+            report.disabled.push(record.title)
+          } else {
+            report.missing.push(record.title)
+          }
           continue
         }
 
@@ -1799,6 +1812,15 @@ function findBundles(dir, depth = 1) {
         }
         item.record.mcRange = null
         item.record.staleFor = null
+      }
+
+      // 有光影被禁用时，把 iris 的选择也清掉，否则进游戏还会去找那个包
+      if (report.disabled?.length) {
+        try {
+          const cfg = path.join(worldDir(worldId), 'config', 'iris.properties')
+          const txt = await fs.readFile(cfg, 'utf8')
+          await fs.writeFile(cfg, txt.replace(/^shaderPack=.*$/m, 'shaderPack='))
+        } catch {}
       }
 
       world.mcVersion = mcVersion

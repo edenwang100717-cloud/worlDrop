@@ -26,6 +26,7 @@ const en: Record<string, string> = {
   '继续启动': 'Continue',
   '已退出正版账号': 'Signed out',
   '注意': 'Heads up',
+  '其中光影已自动禁用 {0} 个': '{0} shader pack(s) were disabled automatically',
   '这个光影包和当前游戏版本不匹配，加载光影或按 K 切换时可能崩溃': 'This shader pack does not match the game version; loading or toggling shaders may crash',
   '光影包和游戏版本不匹配': 'This shader pack does not match the game version',
   '这个光影包用到了当前版本没有的地形 ID，Iris 建管线时会直接崩掉——关光影、进游戏都会触发。': 'The pack references terrain IDs that do not exist in this version, so Iris crashes while building the pipeline — both when loading the world and when toggling shaders.',
