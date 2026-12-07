@@ -2807,6 +2807,17 @@ async function buildCrashReport(world, crash) {
           send({ phase: 'exited', code: 0, message: '已关闭游戏' })
           return
         }
+        // 光影包和游戏版本不匹配时，Iris 会在建管线时报 "Unknown variable: BIOME_*"，
+        // 这类崩溃不会留下 crash-report，只能从 latest.log 里认
+        let shaderCrash = false
+        if (code !== 0) {
+          try {
+            const logPath = path.join(gameDir, 'logs', 'latest.log')
+            const raw = await fs.readFile(logPath, 'utf8')
+            const tail = raw.slice(-40000)
+            shaderCrash = /Unknown variable: BIOME_|Shader compilation failed|IrisRenderingPipeline|CustomUniforms/i.test(tail)
+          } catch {}
+        }
         const detail = code === 0 ? null : await readCrashSummary(gameDir)
         let crash = null
         if (code !== 0) {
@@ -2819,6 +2830,7 @@ async function buildCrashReport(world, crash) {
           messageArgs: code === 0 ? [] : [String(code)],
           detail,
           crash,
+          shaderCrash,
         })
       })
       proc.on('error', (err) => {
@@ -3090,6 +3102,31 @@ async function buildCrashReport(world, crash) {
     for (const m of world.mods) if (names.has(m.filename)) m.enabled = false
     await writeStore(store)
     return { disabled, world }
+  })
+
+  /** 关掉这个世界的光影（把 zip 改名成 .disabled，并清掉 iris.properties 的选择） */
+  ipcMain.handle('wd:world:disableShaders', async (_e, worldId) => {
+    const store = await readStore()
+    const world = store.worlds.find((w) => w.id === worldId)
+    if (!world) throw new Error('世界不存在')
+    const dir = worldDir(worldId)
+    const disabled = []
+    const packDir = path.join(dir, 'shaderpacks')
+    try {
+      for (const name of await fs.readdir(packDir)) {
+        if (!/\.zip$/i.test(name)) continue
+        await fs.rename(path.join(packDir, name), path.join(packDir, `${name}.disabled`))
+        disabled.push(name)
+      }
+    } catch {}
+    for (const p of world.shaderpacks || []) p.enabled = false
+    try {
+      const cfg = path.join(dir, 'config', 'iris.properties')
+      const txt = await fs.readFile(cfg, 'utf8')
+      await fs.writeFile(cfg, txt.replace(/^shaderPack=.*$/m, 'shaderPack='))
+    } catch {}
+    await writeStore(store)
+    return { disabled }
   })
 
   ipcMain.handle('wd:world:stop', async (_e, worldId) => {

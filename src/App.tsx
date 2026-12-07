@@ -31,6 +31,7 @@ const HOLD_PREFETCH = HOLD_RING_DELAY + Math.round(HOLD_SWEEP * 0.5)
 export default function App() {
   const [worlds, setWorlds] = useState<World[]>([])
   const [identity, setIdentity] = useState<Identity | null>(null)
+  const [shaderCrash, setShaderCrash] = useState<{ worldId: string } | null>(null)
   const [undoStack, setUndoStack] = useState<Array<{ id: string; label: string; run: () => Promise<void> }>>([])
   const [identityWarn, setIdentityWarn] = useState<{ world: World; kind: string } | null>(null)
   const [notice, setNotice] = useState<{ title: string; body: string; action?: 'login' } | null>(null)
@@ -205,6 +206,7 @@ export default function App() {
           setRunningIds((ids) => ids.filter((x) => x !== id))
           push(p.detail ? `${pmsg(p)}：${p.detail}` : pmsg(p, t('游戏已退出')), p.code === 0 ? 'ok' : 'err')
           if (p.crash?.suspects?.length) setCrash({ worldId: id, ...p.crash })
+          if (p.shaderCrash) setShaderCrash({ worldId: id })
         }
         return
       }
@@ -1441,6 +1443,37 @@ export default function App() {
             <button className="danger" onClick={() => { const w = cardMenu.world; setCardMenu(null); setConfirmDelete(w) }}>
               {t('删除')}
             </button>
+          </div>
+        </div>
+      )}
+
+      {shaderCrash && (
+        <div className="overlay" onClick={() => setShaderCrash(null)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <h3>光影包和游戏版本不匹配</h3>
+            <p className="dialog-note">
+              这个光影包用到了当前版本没有的地形 ID，Iris 建管线时会直接崩掉——关光影、进游戏都会触发。
+            </p>
+            <p className="dialog-note">
+              可以关掉这个光影继续玩，或者换一个支持当前版本的版本。
+            </p>
+            <div className="dialog-actions">
+              <button className="ghost" onClick={() => setShaderCrash(null)}>知道了</button>
+              <button
+                className="primary"
+                onClick={async () => {
+                  const w = shaderCrash.worldId
+                  setShaderCrash(null)
+                  try {
+                    await wd.worlds.disableShaders(w)
+                    setWorlds(await wd.worlds.list())
+                    push(t('已关闭这个世界的光影'))
+                  } catch (e: any) { push(cleanErr(e), 'err') }
+                }}
+              >
+                关掉这个光影
+              </button>
+            </div>
           </div>
         </div>
       )}

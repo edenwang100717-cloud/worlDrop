@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('wd', {
     launch: (id, opts) => ipcRenderer.invoke('wd:world:launch', id, opts),
     duplicate: (payload) => ipcRenderer.invoke('wd:world:duplicate', payload),
     stop: (id) => ipcRenderer.invoke('wd:world:stop', id),
+    disableShaders: (id) => ipcRenderer.invoke('wd:world:disableShaders', id),
     recover: (payload) => ipcRenderer.invoke('wd:world:recover', payload),
     removeItem: (payload) => ipcRenderer.invoke('wd:world:removeItem', payload),
     restoreItem: (payload) => ipcRenderer.invoke('wd:world:restoreItem', payload),
