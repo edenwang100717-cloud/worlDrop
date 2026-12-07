@@ -2745,7 +2745,28 @@ async function buildCrashReport(world, crash) {
       const tmp = `${target}.tmp`
       await fs.writeFile(tmp, buf)
       await fs.rename(tmp, target)
-      const hasCSL = (world.mods || []).some((mod) => /customskinloader/i.test(mod.filename || '') || /CustomSkinLoader/i.test(mod.title || ''))
+      let hasCSL = (world.mods || []).some((mod) => /customskinloader/i.test(mod.filename || '') || /CustomSkinLoader/i.test(mod.title || ''))
+      if (!hasCSL) {
+        // 没装就自动按世界版本装一个
+        try {
+          const picked = await pickVersion('customskinloader', world.mcVersion, world.loader, false)
+          const ver = picked?.version
+          if (ver) {
+            const file = ver.files.find((f) => f.primary) || ver.files[0]
+            const modsDir = path.join(dir, 'mods')
+            await fs.mkdir(modsDir, { recursive: true })
+            await downloadTo(file.url, path.join(modsDir, file.filename), file.hashes?.sha512)
+            world.mods = world.mods || []
+            world.mods.push({
+              id: crypto.randomUUID(), projectId: 'customskinloader', versionId: ver.id,
+              versionNumber: ver.version_number, title: 'CustomSkinLoader', filename: file.filename,
+              enabled: true, gameVersions: (ver.game_versions || []).slice(0, 12), addedAt: new Date().toISOString(),
+            })
+            if (!world.loader || world.loader === 'auto') world.loader = 'fabric'
+            hasCSL = true
+          }
+        } catch {}
+      }
       if (hasCSL) written.push(world.name)
       else missingMod.push(world.name)
     }

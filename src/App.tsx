@@ -83,6 +83,7 @@ export default function App() {
   const [packIds, setPackIds] = useState<string[]>([])
   /** 拖入皮肤后的选择模式：和全选共用一套勾选界面 */
   const [skinMode, setSkinMode] = useState<{ dataUrl: string; fileName: string } | null>(null)
+  const [skinOfficial, setSkinOfficial] = useState(false)
   const [migrateBatch, setMigrateBatch] = useState<{ targets: World[] } | null>(null)
   const [packAsk, setPackAsk] = useState(false)
   const [packName, setPackName] = useState('')
@@ -989,6 +990,12 @@ export default function App() {
           if (skins.length === 1) {
             // 拖进来的是一张皮肤：问一下要装到哪里
             const dataUrl = await wd.readAsDataUrl(skins[0].path).catch(() => null)
+            if (skins.length && identity?.type === 'premium') {
+              setRipple({ x: e.clientX, y: e.clientY })
+              window.setTimeout(() => setRipple(null), 900)
+              setSkinOfficial(true)
+              return
+            }
             if (dataUrl) {
               // 落点开始蔓延，然后和"全选"一样勾选世界
               setRipple({ x: e.clientX, y: e.clientY })
@@ -1118,7 +1125,26 @@ export default function App() {
                 }
                 const raw = e.dataTransfer.getData('application/x-wd-project')
                 if (raw) { dropProject(w, JSON.parse(raw)); return }
-                dropFiles(w, Array.from(e.dataTransfer.files || []))
+                const files = Array.from(e.dataTransfer.files || [])
+                const png = files.find((f) => /\.png$/i.test(f.name))
+                if (png && files.length === 1) {
+                  const path = wd.pathForFile(png)
+                  void (async () => {
+                    const items = await wd.sniff([path])
+                    const item = items[0]
+                    if (item?.kind !== 'skin') { dropFiles(w, files); return }
+                    setRipple({ x: e.clientX, y: e.clientY })
+                    window.setTimeout(() => setRipple(null), 900)
+                    if (identity?.type === 'premium') { setSkinOfficial(true); return }
+                    const dataUrl = await wd.readAsDataUrl(path)
+                    const r = await wd.skin.applyLocal({ worldIds: [w.id], dataUrl, fileName: item.filename })
+                    const ok = r.written?.length || 0
+                    push(ok ? `已把皮肤写入「${w.name}」` : `「${w.name}」缺少皮肤模组，没装上`)
+                    setWorlds(await wd.worlds.list())
+                  })()
+                  return
+                }
+                dropFiles(w, files)
               }}
               launching={launching[w.id]}
               running={runningIds.includes(w.id)}
@@ -1254,6 +1280,30 @@ export default function App() {
         </button>
       )}
 
+      {skinOfficial && (
+        <div className="overlay" onClick={() => setSkinOfficial(false)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <h3>正版账号请到官网换皮肤</h3>
+            <p className="dialog-note">
+              你登录的是正版账号。皮肤由微软账号管理，启动器不替你改。
+            </p>
+            <p className="dialog-note">打开下面的页面，上传图片即可立即生效。</p>
+            <div className="dialog-actions">
+              <button className="ghost" onClick={() => setSkinOfficial(false)}>知道了</button>
+              <button
+                className="primary"
+                onClick={() => {
+                  wd.openExternal('https://www.minecraft.net/en-us/msa/minecraft/profile/skins')
+                  setSkinOfficial(false)
+                }}
+              >
+                打开官网
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {skinMode && (
         <div className="pack-bar skin-bar">
           <img className="skin-bar-thumb" src={skinMode.dataUrl} alt="" />
@@ -1274,21 +1324,6 @@ export default function App() {
           >
             {skinBusy === 'local' ? '写入中…' : '写入世界'}
           </button>
-          {identity?.type === 'premium' && (
-            <button
-              className="pack-start"
-              disabled={Boolean(skinBusy)}
-              onClick={async () => {
-                setSkinBusy('premium')
-                try {
-                  const r = await wd.skin.uploadPremium({ dataUrl: skinMode.dataUrl, variant: 'classic' })
-                  push(`已上传到账号 ${r.name}，所有服务器生效`)
-                } catch (e: any) { push(cleanErr(e), 'err') } finally { setSkinBusy('') }
-              }}
-            >
-              {skinBusy === 'premium' ? '上传中…' : '上传到微软账号'}
-            </button>
-          )}
           <button className="pack-cancel" onClick={() => { setSkinMode(null); setPackIds([]) }}>取消</button>
         </div>
       )}
