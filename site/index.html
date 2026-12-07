@@ -219,6 +219,67 @@ section[id]{scroll-margin-top:72px}
     .demo.on .chip{animation:none}
     html{scroll-behavior:auto}
   }
+
+  /* ── 模块 ── */
+  .mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:30px}
+  @media (max-width:760px){.mods{grid-template-columns:1fr}}
+  .mod{
+    position:relative;padding:22px 22px 18px;border-radius:18px;
+    background:var(--surface);border:1px solid var(--line);
+    display:flex;flex-direction:column;gap:10px;
+    transition:transform .3s var(--ease-out),box-shadow .3s var(--ease-out);
+  }
+  .mod:hover{transform:translateY(-3px);box-shadow:0 20px 44px -30px rgba(16,22,34,.45)}
+  .mod.live{border-color:rgba(23,163,74,.28);background:linear-gradient(180deg,rgba(23,163,74,.05),rgba(23,163,74,0) 40%),var(--surface)}
+  .mod-top{display:flex;align-items:center;gap:8px}
+  .mod-badge{font-size:11px;padding:3px 9px;border-radius:999px;font-weight:600}
+  .mod-badge.live{background:rgba(23,163,74,.14);color:#0f7a37}
+  .mod-badge.soon{background:rgba(230,162,60,.16);color:#8a5a10}
+  .mod-badge.plan{background:rgba(120,128,140,.14);color:#4a5361}
+  .mod-kind{font-size:11px;color:var(--muted)}
+  .mod h3{margin:2px 0 0;font-size:17px;font-weight:600}
+  .mod p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.65}
+  .mod-foot{margin-top:auto;padding-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+  .mod-foot a{color:var(--accent);text-decoration:none}
+  .mod-foot .dim{opacity:.7}
+
+  .submit-cta{
+    margin-top:26px;padding:20px 22px;border-radius:16px;
+    background:rgba(23,163,74,.06);border:1px dashed rgba(23,163,74,.3);
+    display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  }
+  .submit-cta strong{display:block;font-size:15px;margin-bottom:4px}
+  .submit-cta span{font-size:13px;color:var(--muted)}
+
+  /* ── 提交弹窗 ── */
+  .modal{position:fixed;inset:0;z-index:80;display:none;place-items:center;padding:24px}
+  .modal.on{display:grid}
+  .modal-backdrop{position:absolute;inset:0;background:rgba(16,22,34,.32);backdrop-filter:blur(4px)}
+  .modal-card{
+    position:relative;width:min(560px,100%);max-height:88vh;overflow:auto;
+    background:#fff;border-radius:18px;padding:22px 24px 20px;
+    box-shadow:0 40px 80px -40px rgba(16,22,34,.5);
+    animation:pop .24s cubic-bezier(.2,.9,.25,1.18);
+  }
+  @keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+  .modal-card header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:16px}
+  .modal-card h3{margin:0 0 4px;font-size:17px}
+  .modal-card header p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.6}
+  .modal-x{border:none;background:none;font-size:15px;color:var(--muted);cursor:pointer;padding:2px 4px}
+  .modal-card label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);margin-bottom:12px}
+  .modal-card input,.modal-card textarea,.modal-card select{
+    font:inherit;font-size:13.5px;color:var(--text);padding:9px 11px;border-radius:9px;
+    border:1px solid var(--line-strong);background:#fff;
+  }
+  .modal-card input:focus,.modal-card textarea:focus,.modal-card select:focus{outline:2px solid rgba(23,163,74,.35);border-color:rgba(23,163,74,.4)}
+  .modal-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .modal-note{font-size:11.5px;color:var(--muted);margin:2px 0 14px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px}
+  .modal-done{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+  .modal-done[hidden]{display:none}
+  .modal-done strong{font-size:17px}
+  .modal-done p{margin:0;font-size:13px;color:var(--muted)}
+
 </style>
 </head>
 <body>
@@ -232,9 +293,10 @@ section[id]{scroll-margin-top:72px}
       <defs><linearGradient id="g" x1="3" y1="2" x2="21" y2="22"><stop stop-color="#8ef0a0"/><stop offset="1" stop-color="#3fae6a"/></linearGradient></defs>
     </svg>
     <span>worlDrop</span>
-    <span class="tag">0.3.0.5</span>
+    <span class="tag">0.3.0</span>
   </div>
   <div class="spacer"></div>
+  <a class="navlink" href="#modules">模块</a>
   <a class="navlink" href="#community">社区构建</a>
   <a class="dl" href="https://github.com/edenwang100717-cloud/worlDrop/releases/latest">下载 macOS 版</a>
 </nav>
@@ -248,13 +310,13 @@ section[id]{scroll-margin-top:72px}
         <defs><linearGradient id="g2" x1="3" y1="2" x2="21" y2="22"><stop stop-color="#8ef0a0"/><stop offset="1" stop-color="#3fae6a"/></linearGradient></defs>
       </svg>
     </div>
-    <h1 data-reveal style="--i:1">模组拖到世界卡片上<br><em>就能玩</em></h1>
-    <p data-reveal style="--i:2">worlDrop 是 macOS 上的 Minecraft 启动器。模组、光影、资源包、整合包、存档，拖到世界卡片上，它会自己判断版本、装加载器、补依赖。</p>
+    <h1 data-reveal style="--i:1">1000 人<br><em>1000 个 worlDrop</em></h1>
+    <p data-reveal style="--i:2">有人用它玩模组，有人用它画皮肤，有人给它写一个自己的页面。底层是 macOS 上的 Minecraft 启动器——模组、光影、资源包、存档拖到世界卡片上，版本、加载器、依赖它自己判断。</p>
     <div class="cta" data-reveal style="--i:3">
       <a class="btn primary" href="https://github.com/edenwang100717-cloud/worlDrop/releases/latest">
         下载 worlDrop
       </a>
-      <a class="btn ghost" href="#how">看看怎么用</a>
+      <a class="btn ghost" href="#modules">看模块</a>
     </div>
     <div class="meta" data-reveal style="--i:4">macOS 12 以上 · Apple Silicon 与 Intel · 126 MB · 未签名</div>
 
@@ -337,6 +399,63 @@ section[id]{scroll-margin-top:72px}
     </div>
   </section>
 
+
+  <section class="wrap" id="modules">
+    <div class="kicker" data-reveal>模块</div>
+    <h2 data-reveal style="--i:1">启动器只是底座<br>上面的东西由大家来写</h2>
+    <p class="lead" data-reveal style="--i:2">模块分两种：需要逛的做成整页，办一件事的做成弹窗。装不装由你决定，不装也不影响启动游戏。</p>
+
+    <div class="mods">
+      <article class="mod live" data-reveal>
+        <div class="mod-top">
+          <span class="mod-badge live">已上线</span>
+          <span class="mod-kind">整页</span>
+        </div>
+        <h3>skinDrop</h3>
+        <p>皮肤编辑器。3D 白模上点一个面就能画，背面用斜线区分正反，长按展开四肢露出被挡住的内侧面。导出 64×64 PNG，游戏和皮肤站都认。</p>
+        <div class="mod-foot"><span>粉色主题 · 约 30 MB</span><a href="https://github.com/edenwang100717-cloud/worlDrop/tree/main/skindrop">看源码</a></div>
+      </article>
+
+      <article class="mod" data-reveal style="--i:1">
+        <div class="mod-top">
+          <span class="mod-badge soon">开发中</span>
+          <span class="mod-kind">整页</span>
+        </div>
+        <h3>材质编辑器</h3>
+        <p>和皮肤同一套画布，换成方块贴图。画完直接生成资源包，进游戏立刻能看到效果，不用来回导出塞文件夹。</p>
+        <div class="mod-foot"><span>待定</span><span class="dim">等第一个外部作者</span></div>
+      </article>
+
+      <article class="mod" data-reveal style="--i:2">
+        <div class="mod-top">
+          <span class="mod-badge plan">计划中</span>
+          <span class="mod-kind">弹窗</span>
+        </div>
+        <h3>备份中心</h3>
+        <p>给世界打还原点，看每个备份的大小和时间，一键回到之前的状态。还原前会先自动再备一份。</p>
+        <div class="mod-foot"><span>待定</span><span class="dim">等第一个外部作者</span></div>
+      </article>
+
+      <article class="mod" data-reveal style="--i:3">
+        <div class="mod-top">
+          <span class="mod-badge plan">计划中</span>
+          <span class="mod-kind">弹窗</span>
+        </div>
+        <h3>崩溃归因</h3>
+        <p>崩溃后自动读日志，指出是哪个模组干的，一键禁用再试。手快关掉也没关系，结果会留在工具页里。</p>
+        <div class="mod-foot"><span>待定</span><span class="dim">等第一个外部作者</span></div>
+      </article>
+    </div>
+
+    <div class="submit-cta" data-reveal>
+      <div>
+        <strong>你写一个，它就多一个</strong>
+        <span>任何人都可以给 worlDrop 加页面。提交后审核通过，会出现在上面这个列表里。</span>
+      </div>
+      <button class="btn primary" id="openSubmit" type="button">提交你的模块</button>
+    </div>
+  </section>
+
   <section class="wrap" id="community">
     <div class="kicker" data-reveal>社区构建</div>
     <h2 data-reveal style="--i:1">别人改的版本</h2>
@@ -364,6 +483,45 @@ section[id]{scroll-margin-top:72px}
       <a class="btn ghost" href="https://github.com/edenwang100717-cloud/worlDrop">看源码</a>
     </div>
   </section>
+
+<!-- 提交模块：演示表单，还没有后端 -->
+<div class="modal" id="submitModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="submitTitle">
+    <header>
+      <div>
+        <h3 id="submitTitle">提交一个模块</h3>
+        <p>审核要求：公开仓库、可复现构建、免费发布、不打包 Mojang 资源。</p>
+      </div>
+      <button class="modal-x" type="button" data-close aria-label="关闭">✕</button>
+    </header>
+    <form id="submitForm">
+      <label>模块名<input name="name" placeholder="比如 材质编辑器" required></label>
+      <label>仓库地址<input name="repo" placeholder="https://github.com/你/模块" required></label>
+      <label>一句话介绍<textarea name="desc" rows="2" placeholder="它解决什么问题" required></textarea></label>
+      <div class="modal-row">
+        <label>形态
+          <select name="kind">
+            <option value="page">整页（需要逛、需要停留）</option>
+            <option value="panel">弹窗（办一件事就走）</option>
+          </select>
+        </label>
+        <label>联系方式<input name="contact" placeholder="邮箱或 QQ"></label>
+      </div>
+      <p class="modal-note">提交后会有人看代码和权限申请，通过才会上架。这是演示表单，点提交不会真的发出去。</p>
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" data-close>取消</button>
+        <button class="btn primary" type="submit">提交审核</button>
+      </div>
+    </form>
+    <div class="modal-done" id="submitDone" hidden>
+      <strong>收到了（演示）</strong>
+      <p>真实版本会在这里显示审核编号。现在还没有接后端，所以什么都没发生。</p>
+      <button class="btn primary" type="button" data-close>知道了</button>
+    </div>
+  </div>
+</div>
+
 </main>
 
 <footer>
@@ -437,6 +595,32 @@ section[id]{scroll-margin-top:72px}
       host.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el))
     }
   }
+
+
+  // 提交模块弹窗（演示：没有后端，提交只切到"已收到"）
+  const submitModal = document.getElementById('submitModal')
+  const submitForm = document.getElementById('submitForm')
+  const submitDone = document.getElementById('submitDone')
+  const openSubmit = document.getElementById('openSubmit')
+  const closeSubmit = () => { submitModal.classList.remove('on'); submitModal.setAttribute('aria-hidden', 'true') }
+
+  if (openSubmit) {
+    openSubmit.addEventListener('click', () => {
+      submitModal.classList.add('on')
+      submitModal.setAttribute('aria-hidden', 'false')
+      submitForm.hidden = false
+      submitDone.hidden = true
+      setTimeout(() => submitForm.querySelector('input')?.focus(), 60)
+    })
+  }
+  submitModal?.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeSubmit))
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSubmit() })
+
+  submitForm?.addEventListener('submit', (e) => {
+    e.preventDefault()
+    submitForm.hidden = true
+    submitDone.hidden = false
+  })
 
   // 拖拽演示：滚动到这一块时播一次
   const demo = document.getElementById('demo')
