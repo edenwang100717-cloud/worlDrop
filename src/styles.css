@@ -1950,3 +1950,6 @@ select {
   to{clip-path:circle(150% at var(--rx, 50%) var(--ry, 50%))}
 }
 .skin-official{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+
+.skin-bar{align-items:center}
+.skin-bar-thumb{width:36px;height:36px;border-radius:8px;image-rendering:pixelated;border:1px solid var(--line);background:#fff}

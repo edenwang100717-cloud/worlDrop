@@ -81,6 +81,8 @@ export default function App() {
   const [offlineDrop, setOfflineDrop] = useState<{ world: World; files: File[] } | null>(null)
   const [packMode, setPackMode] = useState(false)
   const [packIds, setPackIds] = useState<string[]>([])
+  /** 拖入皮肤后的选择模式：和全选共用一套勾选界面 */
+  const [skinMode, setSkinMode] = useState<{ dataUrl: string; fileName: string } | null>(null)
   const [migrateBatch, setMigrateBatch] = useState<{ targets: World[] } | null>(null)
   const [packAsk, setPackAsk] = useState(false)
   const [packName, setPackName] = useState('')
@@ -988,12 +990,12 @@ export default function App() {
             // 拖进来的是一张皮肤：问一下要装到哪里
             const dataUrl = await wd.readAsDataUrl(skins[0].path).catch(() => null)
             if (dataUrl) {
-              // 落点开始蔓延，紧接着弹出落位弹窗
+              // 落点开始蔓延，然后和"全选"一样勾选世界
               setRipple({ x: e.clientX, y: e.clientY })
-              setSkinDrop({ dataUrl, fileName: skins[0].filename || 'skin.png' })
-              setSkinPick(worlds.map((w) => w.id))
-              setSkinResult(null)
               window.setTimeout(() => setRipple(null), 900)
+              setSkinMode({ dataUrl, fileName: skins[0].filename || 'skin.png' })
+              setPackMode(false)
+              setPackIds(worlds.map((w) => w.id))
               return
             }
           }
@@ -1082,7 +1084,7 @@ export default function App() {
           </button>
           )}
           {worlds.map((w) => (
-            <div key={`slot-${w.id}`} className={`world-slot ${packMode ? 'picking' : ''} ${packIds.includes(w.id) ? 'selected' : ''}`}>
+            <div key={`slot-${w.id}`} className={`world-slot ${(packMode || skinMode) ? 'picking' : ''} ${packIds.includes(w.id) ? 'selected' : ''}`}>
             <WorldCard
               world={w}
               blocked={blockReason(w)}
@@ -1135,7 +1137,7 @@ export default function App() {
               dropSide={dropHint?.id === w.id ? dropHint.side : null}
               dragging={dragWorld === w.id}
             />
-            {packMode && (
+            {(packMode || skinMode) && (
               <>
                 <div
                   className="pack-veil"
@@ -1250,6 +1252,45 @@ export default function App() {
           <IconBox />
           <span>{t('全选')}</span>
         </button>
+      )}
+
+      {skinMode && (
+        <div className="pack-bar skin-bar">
+          <img className="skin-bar-thumb" src={skinMode.dataUrl} alt="" />
+          <span className="pack-count">{tf('已选 {0} 个世界', packIds.length)}</span>
+          <button
+            className="pack-start"
+            disabled={!packIds.length || Boolean(skinBusy)}
+            onClick={async () => {
+              setSkinBusy('local')
+              try {
+                const r = await wd.skin.applyLocal({ worldIds: packIds, dataUrl: skinMode.dataUrl, fileName: skinMode.fileName })
+                const ok = r.written?.length || 0
+                const miss = r.missingMod?.length || 0
+                push(`已写入 ${ok} 个世界${miss ? `，${miss} 个需要先装 CustomSkinLoader` : ''}`)
+                setWorlds(await wd.worlds.list())
+              } catch (e: any) { push(cleanErr(e), 'err') } finally { setSkinBusy('') }
+            }}
+          >
+            {skinBusy === 'local' ? '写入中…' : '写入世界'}
+          </button>
+          {identity?.type === 'premium' && (
+            <button
+              className="pack-start"
+              disabled={Boolean(skinBusy)}
+              onClick={async () => {
+                setSkinBusy('premium')
+                try {
+                  const r = await wd.skin.uploadPremium({ dataUrl: skinMode.dataUrl, variant: 'classic' })
+                  push(`已上传到账号 ${r.name}，所有服务器生效`)
+                } catch (e: any) { push(cleanErr(e), 'err') } finally { setSkinBusy('') }
+              }}
+            >
+              {skinBusy === 'premium' ? '上传中…' : '上传到微软账号'}
+            </button>
+          )}
+          <button className="pack-cancel" onClick={() => { setSkinMode(null); setPackIds([]) }}>取消</button>
+        </div>
       )}
 
       {packMode && (
@@ -1477,7 +1518,7 @@ export default function App() {
         />
       )}
 
-      {skinDrop && (
+      {false && skinDrop && (
         <div className="overlay" onClick={() => { setSkinDrop(null); setSkinResult(null) }}>
           <div className="dialog wide" onClick={(e) => e.stopPropagation()}>
             <h3>这张皮肤装到哪儿</h3>
