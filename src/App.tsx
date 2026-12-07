@@ -1387,10 +1387,9 @@ export default function App() {
         aria-label={t('撤回')}
         onClick={runUndo}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M9 7 4 12l5 5" />
-          <path d="M4 12h9a6 6 0 0 1 0 12" opacity="0" />
-          <path d="M20 12a6 6 0 0 0-6-6H8" />
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M8 4 3 9l5 5" />
+          <path d="M3 9h11a5.5 5.5 0 0 1 0 11h-3" />
         </svg>
       </button>
 
