@@ -1186,7 +1186,7 @@ export default function App() {
       {confirmDelete && (
         <ConfirmDialog
           title={t('删除世界')}
-          body={tf('「{0}」及其中的存档、模组与配置将一并删除，此操作无法撤销', confirmDelete.name)}
+          body={tf('「{0}」及其中的存档、模组与配置将一并删除，删除后可以从回收站找回', confirmDelete.name)}
           confirmLabel={t('删除')}
           hold
           onCancel={() => setConfirmDelete(null)}
