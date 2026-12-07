@@ -128,13 +128,28 @@ async function writeStore(store) {
 
 /* 账号令牌用系统钥匙串加密后再落盘（macOS 走 Keychain）。
    文件里只留密文 tokenBlob，磁盘上再也看不到 refreshToken 明文。 */
+/**
+ * 钥匙串访问很贵：macOS 每次解密都可能弹一次授权框。
+ * 所以进程内缓存一份，只有 token 真变了才重新加密。
+ */
+let tokenCache = null      // { accessToken, refreshToken }
+let tokenBlobCache = null  // 与之对应的密文
+
 function sealAccount(account) {
   if (!account) return account
   const { accessToken, refreshToken, ...rest } = account
   if (!accessToken && !refreshToken) return rest
   try {
     if (!safeStorage.isEncryptionAvailable()) return { ...rest, accessToken, refreshToken }
+    // token 没变就复用上一次的密文，避免重复碰钥匙串
+    if (tokenBlobCache && tokenCache
+      && tokenCache.accessToken === accessToken
+      && tokenCache.refreshToken === refreshToken) {
+      return { ...rest, tokenBlob: tokenBlobCache }
+    }
     const blob = safeStorage.encryptString(JSON.stringify({ accessToken, refreshToken })).toString('base64')
+    tokenCache = { accessToken, refreshToken }
+    tokenBlobCache = blob
     return { ...rest, tokenBlob: blob }
   } catch {
     return { ...rest, accessToken, refreshToken }
@@ -144,9 +159,15 @@ function sealAccount(account) {
 function hydrateAccount(account) {
   if (!account) return account
   if (!account.tokenBlob) return account
+  // 同一个密文只解一次，之后直接用缓存
+  if (tokenBlobCache === account.tokenBlob && tokenCache) {
+    return { ...account, ...tokenCache }
+  }
   try {
     const raw = safeStorage.decryptString(Buffer.from(account.tokenBlob, 'base64'))
     const { accessToken, refreshToken } = JSON.parse(raw)
+    tokenCache = { accessToken, refreshToken }
+    tokenBlobCache = account.tokenBlob
     return { ...account, accessToken, refreshToken }
   } catch {
     // 钥匙串解不开（换了机器或用户），当作未登录
