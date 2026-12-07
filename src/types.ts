@@ -54,7 +54,7 @@ export const LOADER_LABEL: Record<string, string> = {
   forge: 'Forge',
   neoforge: 'NeoForge',
   vanilla: '原版',
-  auto: '未定',
+  auto: '',           // 留空，界面上走 t('未定') 才能跟着语言变
 }
 
 export const KIND_LABEL: Record<string, string> = {
