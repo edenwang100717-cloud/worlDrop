@@ -102,9 +102,23 @@ async function readStore() {
   }
 }
 
+/** 只有"用户主动删掉最后一个世界"才允许把清单写成空表 */
+let allowEmptyWrite = false
+
 async function writeStore(store) {
   await fs.mkdir(dataDir(), { recursive: true })
   const file = storeFile()
+
+  // 保护：非主动清空的情况下，绝不用空表覆盖有内容的世界清单
+  if ((store.worlds || []).length === 0 && !allowEmptyWrite) {
+    try {
+      const prev = JSON.parse(await fs.readFile(file, 'utf8'))
+      if ((prev.worlds || []).length > 0) {
+        console.warn('[store] 拒绝用空表覆盖', prev.worlds.length, '个世界')
+        return
+      }
+    } catch {}
+  }
   // 先写临时文件再原子改名，避免中途被杀导致 worlds.json 变成半截
   const tmp = `${file}.${process.pid}.tmp`
   const json = JSON.stringify(store, null, 2)
@@ -390,6 +404,24 @@ function sniffOne(filePath) {
   const filename = path.basename(filePath)
   const ext = path.extname(filename).toLowerCase()
   const base = { path: filePath, filename, icon: null, title: filename, meta: {} }
+
+  // 皮肤：单张 PNG，按 64×64 / 64×32 认（用文件头里的宽高）
+  if (ext === '.png') {
+    try {
+      const fd = fsSync.openSync(filePath, 'r')
+      const head = Buffer.alloc(24)
+      fsSync.readSync(fd, head, 0, 24, 0)
+      fsSync.closeSync(fd)
+      const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47
+      if (isPng) {
+        const w = head.readUInt32BE(16)
+        const h = head.readUInt32BE(20)
+        if (w === 64 && (h === 64 || h === 32)) {
+          return { ...base, kind: 'skin', title: filename, meta: { width: w, height: h } }
+        }
+      }
+    } catch {}
+  }
 
   // 存档文件夹：有 level.dat 就认，图标用存档自带的 icon.png
   try {
@@ -1137,7 +1169,9 @@ function registerIpc() {
     const store = await readStore()
     const world = store.worlds.find((w) => w.id === id)
     store.worlds = store.worlds.filter((w) => w.id !== id)
+    allowEmptyWrite = store.worlds.length === 0
     await writeStore(store)
+    allowEmptyWrite = false
     // 不再直接删目录：挪进垃圾桶，误删还能救
     const trashRoot = path.join(dataDir(), 'worlds-trash')
     await fs.mkdir(trashRoot, { recursive: true })
@@ -2626,6 +2660,76 @@ async function buildCrashReport(world, crash) {
     store.worlds.unshift(copy)
     await writeStore(store)
     return { world: copy, fromUuid, toUuid }
+  })
+
+  /** 把皮肤写进世界的 CustomSkinLoader/LocalSkin/skins/<玩家名>.png */
+  ipcMain.handle('wd:readAsDataUrl', async (_e, filePath) => {
+    const buf = await fs.readFile(filePath)
+    const ext = path.extname(filePath).toLowerCase()
+    const mime = ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'application/octet-stream'
+    return `data:${mime};base64,${buf.toString('base64')}`
+  })
+
+  ipcMain.handle('wd:skin:applyLocal', async (_e, { worldIds, dataUrl, fileName }) => {
+    const store = await readStore()
+    const identity = await currentIdentity()
+    const m = /^data:image\/png;base64,(.+)$/.exec(String(dataUrl || ''))
+    if (!m) throw new Error('皮肤格式不对')
+    const buf = Buffer.from(m[1], 'base64')
+    const written = []
+    const missingMod = []
+    for (const id of worldIds || []) {
+      const world = store.worlds.find((w) => w.id === id)
+      if (!world) continue
+      const dir = worldDir(id)
+      // 这个世界的玩家名：离线世界用它，正版世界用账号名
+      const name = world.accountMode === 'offline'
+        ? (world.offlineName || world.playerName || identity.name)
+        : (identity.type === 'premium' ? identity.name : (world.offlineName || identity.name))
+      const skinDir = path.join(dir, 'CustomSkinLoader', 'LocalSkin', 'skins')
+      await fs.mkdir(skinDir, { recursive: true })
+      const target = path.join(skinDir, `${name}.png`)
+      const tmp = `${target}.tmp`
+      await fs.writeFile(tmp, buf)
+      await fs.rename(tmp, target)
+      const hasCSL = (world.mods || []).some((mod) => /customskinloader/i.test(mod.filename || '') || /CustomSkinLoader/i.test(mod.title || ''))
+      if (hasCSL) written.push(world.name)
+      else missingMod.push(world.name)
+    }
+    return { written, missingMod, fileName: fileName || null }
+  })
+
+  /** 上传到微软账号（会覆盖账号当前皮肤，全局生效） */
+  ipcMain.handle('wd:skin:uploadPremium', async (_e, { dataUrl, variant }) => {
+    const settings = await readSettings()
+    if (!settings.account) throw new Error('先登录正版账号')
+    let account
+    try {
+      account = await auth.ensureFresh(settings.msClientId, settings.account)
+    } catch {
+      throw new Error('登录凭据已失效，请重新登录正版')
+    }
+    if (account?.accessToken && account.accessToken !== settings.account.accessToken) {
+      await writeSettings({ ...settings, account })
+    }
+    const m = /^data:image\/png;base64,(.+)$/.exec(String(dataUrl || ''))
+    if (!m) throw new Error('皮肤格式不对')
+    const png = Buffer.from(m[1], 'base64')
+    const form = new FormData()
+    form.append('variant', variant === 'slim' ? 'slim' : 'classic')
+    form.append('file', new Blob([png], { type: 'image/png' }), 'skin.png')
+    const res = await fetch('https://api.minecraftservices.com/minecraft/profile/skins', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${account.accessToken}` },
+      body: form,
+    })
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      if (res.status === 401) throw new Error('登录凭据已失效，请重新登录正版')
+      if (res.status === 429) throw new Error('改皮肤太频繁，过一会儿再试')
+      throw new Error(`上传失败（${res.status}）${text.slice(0, 120)}`)
+    }
+    return { ok: true, name: account.name }
   })
 
   ipcMain.handle('wd:world:launch', async (event, worldId, opts = {}) => {

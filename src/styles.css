@@ -1929,3 +1929,12 @@ select {
 }
 .undo-fab:hover { transform: translateY(-2px); background: #fff; }
 .undo-fab.off { opacity: 0.4; cursor: default; transform: none; }
+
+/* 皮肤落位弹窗 */
+.skin-drop{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start}
+.skin-drop-img{width:120px;height:120px;image-rendering:pixelated;border-radius:10px;border:1px solid var(--line);background:#fff}
+.skin-drop-body{display:flex;flex-direction:column;gap:10px;min-width:0}
+.skin-worlds{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.skin-world{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}
+.skin-world span{font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skin-world em{font-style:normal;font-size:11px;color:var(--muted)}

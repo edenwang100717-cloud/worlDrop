@@ -32,6 +32,10 @@ export default function App() {
   const [worlds, setWorlds] = useState<World[]>([])
   const [identity, setIdentity] = useState<Identity | null>(null)
   const [shaderCrash, setShaderCrash] = useState<{ worldId: string } | null>(null)
+  const [skinDrop, setSkinDrop] = useState<{ dataUrl: string; fileName: string } | null>(null)
+  const [skinPick, setSkinPick] = useState<string[]>([])
+  const [skinBusy, setSkinBusy] = useState('')
+  const [skinResult, setSkinResult] = useState<string | null>(null)
   const [undoStack, setUndoStack] = useState<Array<{ id: string; label: string; run: () => Promise<void> }>>([])
   const [identityWarn, setIdentityWarn] = useState<{ world: World; kind: string } | null>(null)
   const [notice, setNotice] = useState<{ title: string; body: string; action?: 'login' } | null>(null)
@@ -978,6 +982,17 @@ export default function App() {
           const paths = Array.from(e.dataTransfer.files || []).map((f) => wd.pathForFile(f)).filter(Boolean)
           if (!paths.length) return
           const items = await wd.sniff(paths)
+          const skins = items.filter((i: any) => i.kind === 'skin')
+          if (skins.length === 1) {
+            // 拖进来的是一张皮肤：问一下要装到哪里
+            const dataUrl = await wd.readAsDataUrl(skins[0].path).catch(() => null)
+            if (dataUrl) {
+              setSkinDrop({ dataUrl, fileName: skins[0].filename || 'skin.png' })
+              setSkinPick(worlds.map((w) => w.id))
+              setSkinResult(null)
+              return
+            }
+          }
           const packs = items.filter((i: any) => i.kind === 'modpack').map((i: any) => i.path)
           if (packs.length) {
             setBusy('import')
@@ -1447,6 +1462,71 @@ export default function App() {
             <button className="danger" onClick={() => { const w = cardMenu.world; setCardMenu(null); setConfirmDelete(w) }}>
               {t('删除')}
             </button>
+          </div>
+        </div>
+      )}
+
+      {skinDrop && (
+        <div className="overlay" onClick={() => { setSkinDrop(null); setSkinResult(null) }}>
+          <div className="dialog wide" onClick={(e) => e.stopPropagation()}>
+            <h3>这张皮肤装到哪儿</h3>
+            <div className="skin-drop">
+              <img src={skinDrop.dataUrl} alt="" className="skin-drop-img" />
+              <div className="skin-drop-body">
+                <p className="dialog-note">
+                  写到世界里需要该世界装了 CustomSkinLoader；上传到微软会覆盖账号皮肤，所有服务器都生效。
+                </p>
+                <div className="skin-worlds">
+                  {worlds.length === 0 && <p className="dialog-note">还没有世界。</p>}
+                  {worlds.map((w) => (
+                    <label key={w.id} className="skin-world">
+                      <input
+                        type="checkbox"
+                        checked={skinPick.includes(w.id)}
+                        onChange={(e) => setSkinPick((prev) => e.target.checked ? [...prev, w.id] : prev.filter((x) => x !== w.id))}
+                      />
+                      <span>{w.name}</span>
+                      <em>{w.mcVersion} · {w.accountMode === 'premium' ? '正版' : '离线'}</em>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {skinResult && <p className="dialog-note">{skinResult}</p>}
+            <div className="dialog-actions">
+              <button className="ghost" onClick={() => { setSkinDrop(null); setSkinResult(null) }}>取消</button>
+              <button
+                className="ghost"
+                disabled={!skinPick.length || Boolean(skinBusy)}
+                onClick={async () => {
+                  setSkinBusy('local')
+                  try {
+                    const r = await wd.skin.applyLocal({ worldIds: skinPick, dataUrl: skinDrop.dataUrl, fileName: skinDrop.fileName })
+                    const lines = []
+                    if (r.written?.length) lines.push(`已写入 ${r.written.length} 个世界`)
+                    if (r.missingMod?.length) lines.push(`${r.missingMod.length} 个世界没装 CustomSkinLoader，需要装上才会显示`)
+                    setSkinResult(lines.join('；'))
+                    setWorlds(await wd.worlds.list())
+                  } catch (e: any) { setSkinResult(cleanErr(e)) } finally { setSkinBusy('') }
+                }}
+              >
+                {skinBusy === 'local' ? '写入中…' : '写入选中的世界'}
+              </button>
+              <button
+                className="primary"
+                disabled={Boolean(skinBusy) || identity?.type !== 'premium'}
+                title={identity?.type === 'premium' ? '会覆盖账号当前皮肤' : '需要先登录正版账号'}
+                onClick={async () => {
+                  setSkinBusy('premium')
+                  try {
+                    const r = await wd.skin.uploadPremium({ dataUrl: skinDrop.dataUrl, variant: 'classic' })
+                    setSkinResult(`已上传到账号 ${r.name}，所有服务器都会用这张皮肤`)
+                  } catch (e: any) { setSkinResult(cleanErr(e)) } finally { setSkinBusy('') }
+                }}
+              >
+                {skinBusy === 'premium' ? '上传中…' : '上传到微软账号'}
+              </button>
+            </div>
           </div>
         </div>
       )}
