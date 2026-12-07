@@ -26,6 +26,11 @@ function builtinClientId() {
 const fsSync = require('node:fs')
 const os = require('node:os')
 
+// 测试用：把数据目录指到临时位置，绝不碰用户真实的世界清单
+if (process.env.WORLDROP_USER_DATA) {
+  app.setPath('userData', process.env.WORLDROP_USER_DATA)
+}
+
 const DEFAULT_MEMORY = 3072
 /** 内存可调区间：物理内存的 20%–80%，按 512MB 对齐 */
 function memoryBounds() {
@@ -102,42 +107,121 @@ async function readStore() {
   }
 }
 
-/** 只有"用户主动删掉最后一个世界"才允许把清单写成空表 */
-let allowEmptyWrite = false
+/**
+ * 写入串行化 + 墓碑/合并保护：
+ * 旧清单不能覆盖刚创建的世界，也不能复活刚删掉的世界
+ */
+let writeQueue = Promise.resolve()
+let writeSeq = 0
+/** 进程内墓碑：删除后，任何拿着旧清单的写入都不能把它复活 */
+const removedTombstones = new Set()
 
-async function writeStore(store) {
+/** 从调用栈里找第一个 main.cjs 帧，复现时能直接看到是谁写的 */
+function storeCaller() {
+  const frames = String(new Error().stack || '')
+    .split('\n').slice(1).map((s) => s.trim()).filter(Boolean)
+  let seenSelf = false
+  for (const frame of frames) {
+    if (!seenSelf) {
+      if (frame.includes('writeStore')) seenSelf = true
+      continue
+    }
+    if (frame.includes('main.cjs:')) return frame.replace(/^at\s+/, '')
+  }
+  return frames[1] ? frames[1].replace(/^at\s+/, '') : 'unknown'
+}
+
+/** 每条写入都留痕：时间、调用来源、写入条数、磁盘条数、补回/删除的 id */
+function traceStore(entry) {
+  const line = JSON.stringify(entry)
+  console.log('[store]', line)
+  try {
+    fsSync.mkdirSync(dataDir(), { recursive: true })
+    const traceFile = path.join(dataDir(), 'worlds-trace.log')
+    // 日志只留最近 2MB，避免长期使用把磁盘写满
+    try {
+      if (fsSync.statSync(traceFile).size > 2 * 1024 * 1024) {
+        fsSync.renameSync(traceFile, `${traceFile}.1`)
+      }
+    } catch {}
+    fsSync.appendFileSync(traceFile, `${line}\n`)
+  } catch {}
+}
+
+async function readStoreFile(file) {
+  try { return JSON.parse(await fs.readFile(file, 'utf8')) } catch { return null }
+}
+
+/** 写入串行化：同一时刻只允许一个写事务，临时文件名也按序递增 */
+async function writeStore(store, opts = {}) {
+  const caller = storeCaller()
+  const run = writeQueue.then(() => writeStoreLocked(store, { ...opts, caller }))
+  writeQueue = run.catch(() => {})
+  return run
+}
+
+async function writeStoreLocked(store, opts) {
   await fs.mkdir(dataDir(), { recursive: true })
   const file = storeFile()
+  const caller = opts.caller || 'unknown'
+  const prev = await readStoreFile(file)
+  const before = Array.isArray(prev?.worlds) ? prev.worlds : []
 
-  // 保护：非主动清空的情况下，绝不用空表覆盖有内容的世界清单
-  if ((store.worlds || []).length === 0 && !allowEmptyWrite) {
+  if (!Array.isArray(store.worlds)) store.worlds = []
+  // 删除过的世界立刻失效，旧清单里即使还带着也不能写回来
+  if (removedTombstones.size) {
+    store.worlds = store.worlds.filter((w) => w && !removedTombstones.has(w.id))
+  }
+
+  // 乐观合并：这次写入可能基于一份旧清单。
+  // 磁盘上还有、这次没带、又不是用户主动删掉的世界，按原位置补回来。
+  const incoming = new Set(store.worlds.map((w) => w && w.id).filter(Boolean))
+  const removed = new Set(opts.removedIds || [])
+  let merged = 0
+  for (let i = 0; i < before.length; i++) {
+    const w = before[i]
+    if (!w || !w.id || incoming.has(w.id) || removed.has(w.id) || removedTombstones.has(w.id)) continue
+    const at = Math.min(i, store.worlds.length)
+    store.worlds.splice(at, 0, w)
+    incoming.add(w.id)
+    merged++
+  }
+
+  const empty = store.worlds.length === 0
+  // 并发删除时，最后一个写入者不一定就是看到空表的那个人；
+  // 只要磁盘上剩下的世界都已经被墓碑/本次删除覆盖，就允许写空表
+  const allRemoved = before.every((w) => !w?.id || removed.has(w.id) || removedTombstones.has(w.id))
+  if (empty && opts.allowEmpty !== true && !allRemoved && before.length > 0) {
+    traceStore({ t: new Date().toISOString(), caller, action: 'refuse-empty', before: before.length, merged })
+    return
+  }
+
+  // 清空前留档：只有用户主动删掉最后一个世界才会走到这里
+  if (empty && before.length > 0) {
     try {
-      const prev = JSON.parse(await fs.readFile(file, 'utf8'))
-      if ((prev.worlds || []).length > 0) {
-        console.warn('[store] 拒绝用空表覆盖', prev.worlds.length, '个世界')
-        return
-      }
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+      await fs.writeFile(`${file}.cleared-${stamp}`, JSON.stringify(prev, null, 2))
+      console.warn('[store] 世界清单被清空，旧文件已留档:', stamp)
     } catch {}
   }
-  // 先写临时文件再原子改名，避免中途被杀导致 worlds.json 变成半截
-  const tmp = `${file}.${process.pid}.tmp`
+
   const json = JSON.stringify(store, null, 2)
-
-  // 如果这次要写空表，先把旧文件另存一份，方便事后查是谁清掉的
-  if (store.worlds.length === 0) {
-    try {
-      const prev = await fs.readFile(file, 'utf8')
-      if (JSON.parse(prev).worlds?.length > 0) {
-        const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-        await fs.writeFile(`${file}.cleared-${stamp}`, prev)
-        console.warn('[store] 世界清单被清空，旧文件已留档:', stamp)
-      }
-    } catch {}
-  }
-
+  const tmp = `${file}.${process.pid}.${++writeSeq}.tmp`
   await fs.writeFile(tmp, json)
   try { await fs.copyFile(file, `${file}.bak`) } catch {}
   await fs.rename(tmp, file)
+
+  traceStore({
+    t: new Date().toISOString(),
+    caller,
+    action: 'write',
+    before: before.length,
+    incoming: store.worlds.length,
+    merged: merged || undefined,
+    removed: removed.size ? [...removed] : undefined,
+    empty: empty || undefined,
+    ids: store.worlds.map((w) => w.id).slice(0, 20),
+  })
 }
 
 /* 账号令牌用系统钥匙串加密后再落盘（macOS 走 Keychain）。
@@ -1169,9 +1253,9 @@ function registerIpc() {
     const store = await readStore()
     const world = store.worlds.find((w) => w.id === id)
     store.worlds = store.worlds.filter((w) => w.id !== id)
-    allowEmptyWrite = store.worlds.length === 0
-    await writeStore(store)
-    allowEmptyWrite = false
+    // 先立墓碑再写：此刻起任何拿着旧清单的写入都不能把它复活
+    removedTombstones.add(id)
+    await writeStore(store, { removedIds: [id], allowEmpty: store.worlds.length === 0 })
     // 不再直接删目录：挪进垃圾桶，误删还能救
     const trashRoot = path.join(dataDir(), 'worlds-trash')
     await fs.mkdir(trashRoot, { recursive: true })
@@ -1204,6 +1288,8 @@ function registerIpc() {
         await fs.rm(trashPath, { recursive: true, force: true }).catch(() => {})
       }
     }
+    // 撤回删除：墓碑要一起撤掉，否则写回时会被过滤
+    removedTombstones.delete(world.id)
     store.worlds.unshift(world)
     await writeStore(store)
     return store.worlds
