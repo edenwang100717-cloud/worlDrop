@@ -2606,6 +2606,16 @@ async function buildCrashReport(world, crash) {
       }
     }
 
+    // 最近启动的世界排到最前：世界列表的顺序就是使用频率的顺序
+    {
+      const idx = store.worlds.findIndex((w) => w.id === worldId)
+      if (idx > 0) {
+        const [moved] = store.worlds.splice(idx, 1)
+        store.worlds.unshift(moved)
+        await writeStore(store)
+      }
+    }
+
     let lastTick = 0
     const send = (payload) => {
       try { event.sender.send('wd:progress', { worldId, ...payload }) } catch {}

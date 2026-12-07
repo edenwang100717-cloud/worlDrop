@@ -825,6 +825,8 @@ export default function App() {
       push(t('已请求关闭游戏'))
       return
     }
+    // 先本地置顶，和主进程落盘保持一致，避免启动后列表跳一下
+    setWorlds((prev) => [w, ...prev.filter((x) => x.id !== w.id)])
     setLaunching((prev) => ({ ...prev, [w.id]: { message: t('准备启动') } }))
     try {
       await wd.worlds.launch(w.id, { allowMismatch })
