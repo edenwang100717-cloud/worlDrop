@@ -32,7 +32,7 @@ export default function App() {
   const [worlds, setWorlds] = useState<World[]>([])
   const [identity, setIdentity] = useState<Identity | null>(null)
   const [identityWarn, setIdentityWarn] = useState<{ world: World; kind: string } | null>(null)
-  const [notice, setNotice] = useState<{ title: string; body: string } | null>(null)
+  const [notice, setNotice] = useState<{ title: string; body: string; action?: 'login' } | null>(null)
   const [versions, setVersions] = useState<string[]>(FALLBACK_VERSIONS)
   const [creating, setCreating] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -802,7 +802,8 @@ export default function App() {
         if (identity.type !== 'premium') {
           setNotice({
             title: t('离线状态无法打开'),
-            body: t('这个存档创建于正版模式。请先在设置里登录正版账号，再打开它。'),
+            body: t('这个存档创建于正版模式，登录正版账号后即可打开。'),
+            action: 'login',
           })
           return
         }
@@ -1397,7 +1398,20 @@ export default function App() {
             <h3>{notice.title}</h3>
             <p className="dialog-note">{notice.body}</p>
             <div className="dialog-actions">
-              <button className="primary" onClick={() => setNotice(null)}>{t('知道了')}</button>
+              {notice.action === 'login' && (
+                <button
+                  className="primary"
+                  onClick={() => { setNotice(null); setSettingsOpen(false); setAuthOpen(true) }}
+                >
+                  {t('登录正版')}
+                </button>
+              )}
+              <button
+                className={notice.action === 'login' ? 'ghost' : 'primary'}
+                onClick={() => setNotice(null)}
+              >
+                {t('知道了')}
+              </button>
             </div>
           </div>
         </div>

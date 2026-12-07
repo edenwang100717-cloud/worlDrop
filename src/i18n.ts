@@ -12,7 +12,7 @@ const en: Record<string, string> = {
   '已加入「{0}」': 'Added to “{0}”',
   '已放入，但可能不会在游戏中生效': 'Placed, but the game may ignore it',
   '离线状态无法打开': 'Cannot open while offline',
-  '这个存档创建于正版模式。请先在设置里登录正版账号，再打开它。': 'This world was created in premium mode. Sign in to your premium account in Settings before opening it',
+  '这个存档创建于正版模式，登录正版账号后即可打开。': 'This world was created in premium mode. Sign in to your premium account to open it',
   '账号不匹配': 'Account mismatch',
   '这个存档属于另一个正版账号。可以用右键菜单把它复制一份给当前账号。': 'This world belongs to another premium account. Right-click it to copy it to the current account',
   '复制为离线世界': 'Copy as offline world',
