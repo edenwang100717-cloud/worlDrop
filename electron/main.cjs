@@ -2770,6 +2770,7 @@ async function buildCrashReport(world, crash) {
       if (hasCSL) written.push(world.name)
       else missingMod.push(world.name)
     }
+    await writeStore(store)
     return { written, missingMod, fileName: fileName || null }
   })
 

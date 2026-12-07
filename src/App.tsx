@@ -999,7 +999,6 @@ export default function App() {
             if (dataUrl) {
               // 落点开始蔓延，然后和"全选"一样勾选世界
               setRipple({ x: e.clientX, y: e.clientY })
-              window.setTimeout(() => setRipple(null), 900)
               setSkinMode({ dataUrl, fileName: skins[0].filename || 'skin.png' })
               setPackMode(false)
               setPackIds(worlds.map((w) => w.id))
@@ -1133,8 +1132,6 @@ export default function App() {
                     const items = await wd.sniff([path])
                     const item = items[0]
                     if (item?.kind !== 'skin') { dropFiles(w, files); return }
-                    setRipple({ x: e.clientX, y: e.clientY })
-                    window.setTimeout(() => setRipple(null), 900)
                     if (identity?.type === 'premium') { setSkinOfficial(true); return }
                     const dataUrl = await wd.readAsDataUrl(path)
                     const r = await wd.skin.applyLocal({ worldIds: [w.id], dataUrl, fileName: item.filename })
@@ -1317,14 +1314,15 @@ export default function App() {
                 const r = await wd.skin.applyLocal({ worldIds: packIds, dataUrl: skinMode.dataUrl, fileName: skinMode.fileName })
                 const ok = r.written?.length || 0
                 const miss = r.missingMod?.length || 0
-                push(`已写入 ${ok} 个世界${miss ? `，${miss} 个需要先装 CustomSkinLoader` : ''}`)
+                push(`已写入 ${ok} 个世界${miss ? `，${miss} 个没装上皮肤模组` : ''}`)
                 setWorlds(await wd.worlds.list())
+                setSkinMode(null); setPackIds([]); setRipple(null)
               } catch (e: any) { push(cleanErr(e), 'err') } finally { setSkinBusy('') }
             }}
           >
             {skinBusy === 'local' ? '写入中…' : '写入世界'}
           </button>
-          <button className="pack-cancel" onClick={() => { setSkinMode(null); setPackIds([]) }}>取消</button>
+          <button className="pack-cancel" onClick={() => { setSkinMode(null); setPackIds([]); setRipple(null) }}>取消</button>
         </div>
       )}
 
