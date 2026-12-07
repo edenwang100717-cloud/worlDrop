@@ -197,6 +197,10 @@ export default function App() {
         push(t('已终止'), 'ok')
         return
       }
+      if (p.phase === 'warn' && p.message) {
+        push(pmsg(p, t('注意')), 'err')
+        return
+      }
       if (p.phase === 'exited' || p.phase === 'error') {
         clear()
         if (p.phase === 'error') {

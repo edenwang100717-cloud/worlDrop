@@ -2796,6 +2796,14 @@ async function buildCrashReport(world, crash) {
           announced = true
           send({ phase: 'running', message: '已进入游戏' })
         }
+        // 光影包引用了当前版本不存在的地形 ID：先提醒，别等到崩了才知道
+        if (!entry.shaderWarned && /Unknown variable: BIOME_|Failed to resolve uniform/i.test(text)) {
+          entry.shaderWarned = true
+          send({
+            phase: 'warn',
+            message: '这个光影包和当前游戏版本不匹配，加载光影或按 K 切换时可能崩溃',
+          })
+        }
       }
       proc.stdout.on('data', onData)
       proc.stderr.on('data', onData)

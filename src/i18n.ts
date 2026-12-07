@@ -25,6 +25,8 @@ const en: Record<string, string> = {
   '原角色的物品、坐标与进度保留在存档中，本次不会显示': 'The original character\'s items, position and progress stay in the world; they just will not show this time',
   '继续启动': 'Continue',
   '已退出正版账号': 'Signed out',
+  '注意': 'Heads up',
+  '这个光影包和当前游戏版本不匹配，加载光影或按 K 切换时可能崩溃': 'This shader pack does not match the game version; loading or toggling shaders may crash',
   '光影包和游戏版本不匹配': 'This shader pack does not match the game version',
   '这个光影包用到了当前版本没有的地形 ID，Iris 建管线时会直接崩掉——关光影、进游戏都会触发。': 'The pack references terrain IDs that do not exist in this version, so Iris crashes while building the pipeline — both when loading the world and when toggling shaders.',
   '可以关掉这个光影继续玩，或者换一个支持当前版本的版本。': 'You can disable this shader pack and keep playing, or install a build that supports this version.',
