@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('wd', {
   readAsDataUrl: (p) => ipcRenderer.invoke('wd:readAsDataUrl', p),
   skin: {
     applyLocal: (payload) => ipcRenderer.invoke('wd:skin:applyLocal', payload),
+    ensureCSL: (payload) => ipcRenderer.invoke('wd:skin:ensureCSL', payload),
     uploadPremium: (payload) => ipcRenderer.invoke('wd:skin:uploadPremium', payload),
   },
   worlds: {

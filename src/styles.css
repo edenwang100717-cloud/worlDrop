@@ -1938,3 +1938,12 @@ select {
 .skin-world{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}
 .skin-world span{font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .skin-world em{font-style:normal;font-size:11px;color:var(--muted)}
+
+/* 皮肤流程的粉色蔓延 */
+.skin-ripple{
+  position:fixed;inset:0;z-index:70;pointer-events:none;
+  background:radial-gradient(circle at 50% 50%, rgba(214,76,134,.28), rgba(214,76,134,.12) 55%, rgba(214,76,134,0) 85%);
+  animation:skinSpread .6s cubic-bezier(.22,.9,.3,1) forwards;
+}
+@keyframes skinSpread{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(140% at 50% 50%)}}
+.skin-official{display:flex;flex-direction:column;gap:8px;align-items:flex-start}

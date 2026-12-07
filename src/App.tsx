@@ -35,6 +35,7 @@ export default function App() {
   const [skinDrop, setSkinDrop] = useState<{ dataUrl: string; fileName: string } | null>(null)
   const [skinPick, setSkinPick] = useState<string[]>([])
   const [skinBusy, setSkinBusy] = useState('')
+  const [ripple, setRipple] = useState(false)
   const [skinResult, setSkinResult] = useState<string | null>(null)
   const [undoStack, setUndoStack] = useState<Array<{ id: string; label: string; run: () => Promise<void> }>>([])
   const [identityWarn, setIdentityWarn] = useState<{ world: World; kind: string } | null>(null)
@@ -1466,6 +1467,8 @@ export default function App() {
         </div>
       )}
 
+      {ripple && <div className="skin-ripple" />}
+
       {skinDrop && (
         <div className="overlay" onClick={() => { setSkinDrop(null); setSkinResult(null) }}>
           <div className="dialog wide" onClick={(e) => e.stopPropagation()}>
@@ -1473,9 +1476,46 @@ export default function App() {
             <div className="skin-drop">
               <img src={skinDrop.dataUrl} alt="" className="skin-drop-img" />
               <div className="skin-drop-body">
-                <p className="dialog-note">
-                  写到世界里需要该世界装了 CustomSkinLoader；上传到微软会覆盖账号皮肤，所有服务器都生效。
-                </p>
+                {identity?.type === 'premium' ? (
+                  <div className="skin-official">
+                    <p className="dialog-note">
+                      你登录的是正版账号。官方换肤入口在这里：
+                    </p>
+                    <button
+                      className="ghost small"
+                      onClick={() => wd.openExternal('https://www.minecraft.net/en-us/msa/minecraft/profile/skins')}
+                    >
+                      打开官网换肤页 ↗
+                    </button>
+                    <p className="dialog-note">
+                      也可以直接用右边两个按钮：写进本地世界，或者上传到你自己的正版账号。
+                    </p>
+                  </div>
+                ) : (
+                  <div className="skin-official">
+                    <p className="dialog-note">
+                      当前是离线身份，游戏本身不认本地图片。需要装 CustomSkinLoader 才能显示，
+                      装好后把皮肤写进世界就行。
+                    </p>
+                    <button
+                      className="primary"
+                      disabled={!skinPick.length || Boolean(skinBusy)}
+                      onClick={async () => {
+                        setSkinBusy('csl')
+                        setRipple(true)
+                        try {
+                          const r = await wd.skin.ensureCSL({ worldIds: skinPick })
+                          const ok = r.installed?.length || 0
+                          const bad = r.failed?.length || 0
+                          setSkinResult(`装好 ${ok} 个世界${bad ? `，${bad} 个失败（没有对应版本）` : ''}`)
+                          setWorlds(await wd.worlds.list())
+                        } catch (e: any) { setSkinResult(cleanErr(e)) } finally { setSkinBusy(''); setRipple(false) }
+                      }}
+                    >
+                      {skinBusy === 'csl' ? '正在下载皮肤模组…' : '自动下载皮肤模组'}
+                    </button>
+                  </div>
+                )}
                 <div className="skin-worlds">
                   {worlds.length === 0 && <p className="dialog-note">还没有世界。</p>}
                   {worlds.map((w) => (

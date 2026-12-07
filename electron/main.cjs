@@ -2670,6 +2670,59 @@ async function buildCrashReport(world, crash) {
     return `data:${mime};base64,${buf.toString('base64')}`
   })
 
+  /** 给选中的世界补装 CustomSkinLoader（离线皮肤显示所必需） */
+  ipcMain.handle('wd:skin:ensureCSL', async (_e, { worldIds }) => {
+    const store = await readStore()
+    const installed = []
+    const failed = []
+    // Modrinth 上的项目标识
+    let projectId = null
+    try {
+      const r = await fetch('https://api.modrinth.com/v2/project/customskinloader', {
+        headers: { 'User-Agent': 'worlDrop/0.3 (skin support)' },
+      })
+      if (r.ok) projectId = (await r.json()).id || 'customskinloader'
+      else projectId = 'customskinloader'
+    } catch {
+      projectId = 'customskinloader'
+    }
+
+    for (const id of worldIds || []) {
+      const world = store.worlds.find((w) => w.id === id)
+      if (!world) continue
+      const has = (world.mods || []).some((m) => /customskinloader/i.test(m.filename || ''))
+      if (has) { installed.push(world.name); continue }
+      try {
+        const picked = await pickVersion(projectId, world.mcVersion, world.loader, false)
+        const ver = picked?.version
+        if (!ver) { failed.push({ name: world.name, reason: '这个版本没有对应的 CustomSkinLoader' }); continue }
+        const file = ver.files.find((f) => f.primary) || ver.files[0]
+        const dir = path.join(worldDir(id), 'mods')
+        await fs.mkdir(dir, { recursive: true })
+        const dest = path.join(dir, file.filename)
+        await downloadTo(file.url, dest, file.hashes?.sha512)
+        world.mods = world.mods || []
+        world.mods.push({
+          id: crypto.randomUUID(),
+          projectId,
+          versionId: ver.id,
+          versionNumber: ver.version_number,
+          title: 'CustomSkinLoader',
+          filename: file.filename,
+          enabled: true,
+          gameVersions: (ver.game_versions || []).slice(0, 12),
+          addedAt: new Date().toISOString(),
+        })
+        if (!world.loader || world.loader === 'auto') world.loader = 'fabric'
+        installed.push(world.name)
+      } catch (e) {
+        failed.push({ name: world.name, reason: String(e?.message || e).slice(0, 80) })
+      }
+    }
+    await writeStore(store)
+    return { installed, failed }
+  })
+
   ipcMain.handle('wd:skin:applyLocal', async (_e, { worldIds, dataUrl, fileName }) => {
     const store = await readStore()
     const identity = await currentIdentity()
