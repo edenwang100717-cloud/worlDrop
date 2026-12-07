@@ -26,3 +26,4 @@ vite.config.ts
 
 # skinDrop 复用上级的依赖目录
 skindrop/node_modules
+drafts/
