@@ -2202,6 +2202,9 @@ function publicAccount(account) {
   ipcMain.handle('wd:auth:cancel', () => { authCancelled = true; return true })
 
   ipcMain.handle('wd:auth:signout', async () => {
+    // 退出登录立刻清掉内存里的明文，别让它留在进程里
+    tokenCache = null
+    tokenBlobCache = null
     // 退出登录时也复位登录窗口状态，避免下次登录被上一轮的状态卡住
     authCancelled = false
     loginWindowClosed = false
