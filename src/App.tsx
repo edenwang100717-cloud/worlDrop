@@ -223,7 +223,7 @@ export default function App() {
   const sendModuleInit = () => {
     const frame = moduleFrameRef.current
     if (!frame?.contentWindow) return
-    frame.contentWindow.postMessage({ type: 'worlDrop:init', module: activeModule?.id || '', worlds: moduleWorlds() }, '*')
+    frame.contentWindow.postMessage({ type: 'worlDrop:init', module: activeModule?.id || '', worlds: moduleWorlds(), lang }, '*')
   }
 
   useEffect(() => {
@@ -241,6 +241,12 @@ export default function App() {
     window.addEventListener('message', onMsg)
     return () => window.removeEventListener('message', onMsg)
   }, [worlds, activeModule])
+
+  useEffect(() => {
+    const frame = moduleFrameRef.current
+    if (!frame?.contentWindow) return
+    frame.contentWindow.postMessage({ type: 'worlDrop:lang', lang }, '*')
+  }, [lang, activeModule])
 
   useEffect(() => {
     if (activeModule && !modules.some((m) => m.id === activeModule.id)) setActiveModule(null)
@@ -1400,7 +1406,7 @@ export default function App() {
               ref={moduleFrameRef}
               className="module-frame"
               title={modulePane.name}
-              src={`wdmod://${modulePane.id}/${modulePane.entry}`}
+              src={`wdmod://${modulePane.id}/${modulePane.entry}?lang=${lang}`}
               onLoad={sendModuleInit}
             />
           )}

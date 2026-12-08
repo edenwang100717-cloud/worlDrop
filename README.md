@@ -81,7 +81,8 @@ worlDrop 以**世界**为单位：
 
 - 点左上角 worlDrop 图标打开模块管理器，可以打开或删除已装模块
 - 把模块文件夹拖进窗口即可安装；模块格式见 `skindrop/module/module.json`
-- 模块页面通过 `wdmod://` 协议加载，顶部标签或左右滑动在「世界 / 模块」之间切换
+- 模块页面通过 `wdmod://` 协议加载，顶部 logo 或三指左右滑在「世界 / 模块」之间切换
+- 模块语言跟随 worlDrop：中文/English 会通过 URL `?lang=` 和 `worlDrop:lang` 同步给模块
 - **skinDrop 已经是模块**：`skindrop/module`（或桌面 `skinDrop-module`）拖进来即可
 - 模块里导出皮肤时选「导入 worlDrop 世界」，直接写进选中世界的 `CustomSkinLoader/LocalSkin/skins/`
 
