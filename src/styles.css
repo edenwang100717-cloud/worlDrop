@@ -174,6 +174,16 @@ body {
 .workspace.module-open .workspace-pane.module { transform: translateX(0); opacity: 1; pointer-events: auto; }
 .module-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
 .app.module-active .pack-fab, .app.module-active .undo-fab { display: none; }
+/* 删除模块：用模块自己的图标，不要系统/启动器图标 */
+.module-confirm-head { display: flex; align-items: center; gap: 12px; }
+.module-confirm-icon {
+  width: 46px; height: 46px; flex: none; border-radius: 12px; overflow: hidden;
+  display: grid; place-items: center; background: rgba(23, 163, 74, 0.08);
+  color: var(--accent-ink); font-size: 18px; font-weight: 700;
+}
+.module-confirm-icon img { width: 100%; height: 100%; object-fit: cover; }
+.module-confirm-name { font-size: 12px; font-weight: 500; color: var(--muted); }
+
 .module-import { width: 520px; max-width: calc(100vw - 40px); }
 .module-world-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; margin: 10px 0 4px; }
 .module-world { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: inherit; text-align: left; cursor: pointer; color: inherit; }

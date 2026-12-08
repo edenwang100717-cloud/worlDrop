@@ -147,25 +147,40 @@ const holdDialog = await win.locator('.dialog h3').allInnerTexts()
 ok('长按 0.7s 打开导入', holdDialog.some((t) => /Bring|把/.test(t) || t.length > 0), holdDialog.join(','))
 if (await win.locator('.dialog').count()) { await win.keyboard.press('Escape'); await win.waitForTimeout(400) }
 
-// 托盘移除：每行有 ✕，点了要弹警告
+// 模组只保留拖到底部垃圾桶：拖拽后弹移除确认
 const card2 = win.locator('.world:not(.new)').first()
 const b2 = await card2.boundingBox()
 await win.mouse.move(b2.x + b2.width - 40, b2.y + b2.height - 26)
 await win.waitForTimeout(700)
+await win.evaluate(() => {
+  const item = document.querySelector('.tray-item')
+  item?.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: new DataTransfer() }))
+})
+await win.waitForSelector('.trash-zone', { timeout: 5000 })
 const trayInfo = await win.evaluate(async () => {
   const rows = document.querySelectorAll('.tray-item').length
-  const btn = document.querySelector('.tray-remove')
-  if (!btn) return { rows, hasBtn: false, title: '', warns: false }
-  btn.click()
-  await new Promise((r) => setTimeout(r, 400))
-  const dlg = document.querySelector('.dialog')
-  const info = { rows, hasBtn: true, title: dlg?.querySelector('h3')?.innerText || '', warns: (dlg?.innerText || '').includes('崩溃') }
-  ;(dlg?.querySelector('.primary'))?.click()
-  await new Promise((r) => setTimeout(r, 700))
+  const trash = document.querySelector('.trash-zone')
+  const info = { rows, hasBtn: false, title: '', warns: false }
+  if (!trash) return info
+  trash.dispatchEvent(new DragEvent('dragover', { bubbles: true, dataTransfer: new DataTransfer() }))
+  trash.dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer: new DataTransfer() }))
+  for (let i = 0; i < 25; i++) {
+    await new Promise((r) => setTimeout(r, 200))
+    const dlg = document.querySelector('.dialog')
+    if (dlg) {
+      info.hasBtn = true
+      info.title = dlg.querySelector('h3')?.innerText || ''
+      info.warns = (dlg.innerText || '').includes('崩溃')
+      ;(dlg.querySelector('.primary'))?.click()
+      await new Promise((r) => setTimeout(r, 700))
+      break
+    }
+  }
   return info
 })
 ok('托盘可移除模组', trayInfo.hasBtn && trayInfo.title.includes('移除'), trayInfo.title)
 ok('移除前提示可能崩溃', trayInfo.warns)
+
 await win.mouse.move(50, 700); await win.waitForTimeout(500)
 
 const bodyText = await win.evaluate(() => document.body.innerText)

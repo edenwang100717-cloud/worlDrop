@@ -117,6 +117,8 @@ export default function App() {
   const [versionsFallback, setVersionsFallback] = useState(false)
   const [tray, setTray] = useState<{ world: World; rect: DOMRect } | null>(null)
   const [dragItem, setDragItem] = useState<{ worldId: string; filename: string; bucket: string; title: string } | null>(null)
+  const [dragModule, setDragModule] = useState<ModuleInfo | null>(null)
+  const [moduleConfirm, setModuleConfirm] = useState<ModuleInfo | null>(null)
   const [trashHot, setTrashHot] = useState(false)
   const [renameLocked, setRenameLocked] = useState(false)
   const [askRemove, setAskRemove] = useState<{ worldId: string; filename: string; bucket: string; title: string } | null>(null)
@@ -922,13 +924,27 @@ export default function App() {
     }
   }
 
-  const removeDragged = async () => {
-    if (!dragItem) return
-    const item = dragItem
-    setDragItem(null)
+  const removeModuleByDrag = (m: ModuleInfo) => {
+    setDragModule(null)
     setTrashHot(false)
-    await removeItemNow(item)
+    setModuleConfirm(m)
   }
+
+  const confirmRemoveModule = async () => {
+    const m = moduleConfirm
+    if (!m) return
+    setModuleConfirm(null)
+    try {
+      await wd.modules.remove(m.id)
+      if (activeModule?.id === m.id) setActiveModule(null)
+      await refreshModules()
+      push(tf('已删除模块「{0}」', m.name))
+    } catch (err: any) {
+      push(cleanErr(err), 'err')
+    }
+  }
+
+
 
   const forceInstall = async () => {
     if (!conflict) return
@@ -1105,15 +1121,7 @@ export default function App() {
                       title={t('删除模块')}
                       aria-label={t('删除模块')}
                       onClick={async () => {
-                        if (!window.confirm(tf('删除模块「{0}」？', m.name))) return
-                        try {
-                          await wd.modules.remove(m.id)
-                          if (activeModule?.id === m.id) setActiveModule(null)
-                          await refreshModules()
-                          push(tf('已删除模块「{0}」', m.name))
-                        } catch (err: any) {
-                          push(cleanErr(err), 'err')
-                        }
+                        setModuleConfirm(m)
                       }}
                     >
                       <IconTrash />
@@ -1128,7 +1136,15 @@ export default function App() {
             <button
               key={m.id}
               className={`app-logo mod ${activeModule?.id === m.id ? 'active' : ''}`}
-              title={m.name}
+              title={t('拖到底部垃圾桶可删除模块')}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = 'move'
+                e.dataTransfer.setData('text/plain', m.id)
+                setDragModule(m)
+                setTrashHot(false)
+              }}
+              onDragEnd={() => { setDragModule(null); setTrashHot(false) }}
               onClick={() => { setActiveModule(m); setModuleMenu(false); setSearchOpen(false) }}
             >
               <span className="app-logo-icon">
@@ -1413,6 +1429,31 @@ export default function App() {
         </div>
       </div>
 
+      {moduleConfirm && (
+        <div className="overlay" onClick={() => setModuleConfirm(null)}>
+          <div className="dialog module-confirm" onClick={(e) => e.stopPropagation()}>
+            <div className="module-confirm-head">
+              <span className="module-confirm-icon">
+                {(moduleConfirm.logo || moduleConfirm.icon)
+                  ? <img src={`wdmod://${moduleConfirm.id}/${moduleConfirm.logo || moduleConfirm.icon}`} alt="" />
+                  : moduleConfirm.name.slice(0, 1)}
+              </span>
+              <div>
+                <h3>{t('删除模块？')}</h3>
+                <strong className="module-confirm-name">{moduleConfirm.name}</strong>
+              </div>
+            </div>
+            <p className="dialog-note">
+              {tf('模块「{0}」的文件会被删除，之后可以重新拖入安装。', moduleConfirm.name)}
+            </p>
+            <div className="actions">
+              <button className="ghost" onClick={() => setModuleConfirm(null)}>{t('取消')}</button>
+              <button className="danger-btn" onClick={() => void confirmRemoveModule()}>{t('删除')}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {moduleSkin && (
         <div className="overlay" onClick={() => { if (!moduleSkinBusy) setModuleSkin(null) }}>
           <div className="dialog module-import" onClick={(e) => e.stopPropagation()}>
@@ -1478,20 +1519,32 @@ export default function App() {
             e.dataTransfer.setData('text/plain', item.filename)
           }}
           onDragEnd={() => { setDragItem(null); setTrashHot(false) }}
-          onAskRemove={(item) => setAskRemove(item)}
         />
       )}
 
-      {dragItem && (
+      {(dragItem || dragModule) && (
         <div
           className={`trash-zone ${trashHot ? 'hot' : ''}`}
           onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setTrashHot(true) }}
           onDragEnter={(e) => { e.preventDefault(); setTrashHot(true) }}
           onDragLeave={() => setTrashHot(false)}
-          onDrop={(e) => { e.preventDefault(); removeDragged() }}
+          onDrop={(e) => {
+            e.preventDefault()
+            if (dragModule) removeModuleByDrag(dragModule)
+            else if (dragItem) {
+              const item = dragItem
+              setDragItem(null)
+              setTrashHot(false)
+              setAskRemove(item)
+            }
+          }}
         >
           <IconTrash />
-          <span>{trashHot ? t('松开以移除') : t('拖至此处移除')}</span>
+          <span>
+            {dragModule
+              ? (trashHot ? t('松开以删除模块') : t('拖至此处删除模块'))
+              : (trashHot ? t('松开以移除') : t('拖至此处移除'))}
+          </span>
         </div>
       )}
 
@@ -3533,20 +3586,6 @@ function ModTray(props: {
                   onClick={(e) => { e.stopPropagation(); props.onMove!(item, 'down') }} title={t('下移')}>↓</button>
               </span>
             )}
-            <button
-              draggable={false}
-              className="tray-remove"
-              title={t('移除')}
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation()
-                props.onAskRemove?.({
-                  worldId: props.world.id, filename: item.filename, bucket: item.bucket, title: item.title,
-                })
-              }}
-            >
-              ✕
-            </button>
             <button
               draggable={false}
               className={`tray-toggle ${item.enabled === false ? 'off' : ''}`}
