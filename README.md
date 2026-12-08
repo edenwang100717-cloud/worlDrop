@@ -4,7 +4,7 @@
 
 > 目标很简单：**让不懂技术的人也能玩上模组，而且全程免费。**
 
-当前版本：**0.3.0 系列** · macOS · 未签名（ad-hoc）· Windows 尚未支持
+当前版本：**0.4.0 系列** · macOS · 未签名（ad-hoc）· Windows 尚未支持
 
 ---
 
@@ -167,7 +167,7 @@ src/i18n.ts            中英文案（中文原文当 key）
 skindrop/              独立皮肤编辑器；skindrop/module 是可拖入 worlDrop 的模块文件夹
 site/                  落地页
 scripts/build-dmg.sh   打包
-scripts/bump-version.mjs  版本号自增（0.3.0.N）
+scripts/bump-version.mjs  版本号自增（0.4.0.N）
 ```
 
 数据目录：

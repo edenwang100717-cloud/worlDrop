@@ -16,8 +16,10 @@ OUT="build/$APP_NAME.dmg"
 cleanup() { rm -rf "$WORK"; }
 trap cleanup EXIT
 
-APP_VERSION="$(node scripts/bump-version.mjs)"
-echo "版本: $APP_VERSION"
+APP_INFO="$(node scripts/bump-version.mjs)"
+APP_VERSION="${APP_INFO%%|*}"
+BUILD_NUMBER="${APP_INFO##*|}"
+echo "版本: $APP_VERSION (build $BUILD_NUMBER)"
 echo "[1/6] 构建 renderer"
 node build.mjs > /dev/null
 
@@ -32,7 +34,6 @@ $PB -c "Set :CFBundleExecutable $APP_NAME" "$PLIST"
 $PB -c "Set :CFBundleName $APP_NAME" "$PLIST"
 $PB -c "Set :CFBundleDisplayName $APP_NAME" "$PLIST"
 $PB -c "Set :CFBundleIdentifier com.worlddrop.launcher" "$PLIST"
-BUILD_NUMBER="${APP_VERSION##*.}"
 $PB -c "Set :CFBundleShortVersionString $APP_VERSION" "$PLIST"
 $PB -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST"
 $PB -c "Set :CFBundleIconFile app" "$PLIST"
