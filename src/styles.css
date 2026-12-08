@@ -63,6 +63,24 @@ body {
 .platform-darwin .bar { padding-left: 92px; }
 .bar button, .bar input, .bar select { -webkit-app-region: no-drag; }
 
+.launcher { display: flex; align-items: center; gap: 4px; -webkit-app-region: no-drag; }
+.app-logo {
+  display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px;
+  border-radius: 999px; border: 1px solid transparent; background: transparent;
+  font: inherit; color: inherit; cursor: pointer; position: relative;
+  transition: background .2s var(--ease-out), box-shadow .24s var(--ease-out), transform .2s var(--ease-out);
+}
+.app-logo:hover { background: rgba(23, 163, 74, 0.06); }
+.app-logo.active {
+  background: rgba(23, 163, 74, 0.09);
+  box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(23, 163, 74, 0.10);
+}
+.app-logo-hit { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.app-logo.worl { padding-left: 7px; }
+.app-logo-icon { width: 25px; height: 25px; border-radius: 7px; overflow: hidden; display: grid; place-items: center; background: rgba(214, 76, 134, 0.1); color: #a83466; font-size: 11px; font-weight: 700; }
+.app-logo-icon img { width: 100%; height: 100%; object-fit: cover; }
+.app-logo.mod .tag { background: rgba(214, 76, 134, 0.1); color: #a83466; }
+.app-logo.mod .wordmark { font-size: 13px; }
 .brand { display: flex; align-items: center; gap: 9px; }
 .wordmark { font-size: 14.5px; font-weight: 600; letter-spacing: -0.02em; }
 .tag {
@@ -146,9 +164,15 @@ body {
 .module-tab.on { color: var(--accent-ink); background: rgba(23, 163, 74, 0.1); border-color: rgba(23, 163, 74, 0.16); font-weight: 600; }
 .module-swipe-hint { margin-left: auto; font-size: 10.5px; color: var(--muted); white-space: nowrap; opacity: .7; }
 
-.module-view { position: fixed; left: 0; right: 0; top: 88px; bottom: 0; z-index: 20; background: #f6f7f5; }
+/* 世界 / 模块共用一个工作区，左右滑动像 macOS 桌面切换 */
+.workspace { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.workspace-pane { position: absolute; inset: 0; transition: transform .48s var(--ease-out), opacity .48s var(--ease-out); }
+.workspace-pane.home { z-index: 1; transform: none; opacity: 1; }
+.workspace.module-open .workspace-pane.home { transform: translateX(-16%); opacity: .45; pointer-events: none; }
+.workspace-pane .stage { height: 100%; overflow-y: auto; }
+.workspace-pane.module { z-index: 2; transform: translateX(102%); opacity: 0; pointer-events: none; background: var(--bg); box-shadow: -30px 0 70px -46px rgba(16, 22, 34, .35); }
+.workspace.module-open .workspace-pane.module { transform: translateX(0); opacity: 1; pointer-events: auto; }
 .module-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
-.app.module-active .stage { visibility: hidden; }
 .app.module-active .pack-fab, .app.module-active .undo-fab { display: none; }
 .module-import { width: 520px; max-width: calc(100vw - 40px); }
 .module-world-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; margin: 10px 0 4px; }

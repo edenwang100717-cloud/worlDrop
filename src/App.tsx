@@ -18,6 +18,7 @@ type ModuleInfo = {
   version: string
   entry: string
   icon?: string | null
+  logo?: string | null
   description?: string
 }
 
@@ -123,6 +124,7 @@ export default function App() {
   const [modules, setModules] = useState<ModuleInfo[]>([])
   const [activeModule, setActiveModule] = useState<ModuleInfo | null>(null)
   const [moduleMenu, setModuleMenu] = useState(false)
+  const [modulePane, setModulePane] = useState<ModuleInfo | null>(null)
   const [moduleSkin, setModuleSkin] = useState<{ dataUrl: string; fileName: string } | null>(null)
   const [moduleSkinBusy, setModuleSkinBusy] = useState('')
   const moduleFrameRef = useRef<HTMLIFrameElement | null>(null)
@@ -186,6 +188,21 @@ export default function App() {
     setActiveModule(next ? modules.find((m) => m.id === next) || null : null)
     setModuleMenu(false)
   }, [modules, activeModule])
+
+  useEffect(() => {
+    if (activeModule) {
+      setModulePane(activeModule)
+      return
+    }
+    const t = window.setTimeout(() => setModulePane(null), 480)
+    return () => window.clearTimeout(t)
+  }, [activeModule])
+
+  // 三指左右滑：macOS 触控板
+  useEffect(() => {
+    const off = wd.onSwipe?.((dir: string) => switchModule(dir === 'left' ? 1 : -1))
+    return () => off?.()
+  }, [switchModule])
 
   // 触控板左右滑动切换「世界 / 模块」
   useEffect(() => {
@@ -1033,65 +1050,96 @@ export default function App() {
       }}
     >
       <header className="bar">
-        <div className="brand" role="button" tabIndex={0} title={t('模块管理器')} onClick={() => setModuleMenu((v) => !v)}>
-          <Logo />
-          <span className="wordmark">worlDrop</span>
-          <em className="tag">{`v${__APP_VERSION__}`}</em>
-          {!online && (
-            <span className="net-badge" title={t('未联网')}>
-              <i className="net-dot" />
-              {t('离线中')}
-            </span>
-          )}
-          {moduleMenu && (
-            <div className="module-menu" onClick={(e) => e.stopPropagation()}>
-              <div className="module-menu-head">
-                <strong>{t('模块')}</strong>
-                <span>{modules.length}</span>
-              </div>
-              {modules.length === 0 && (
-                <p className="module-menu-empty">{t('还没有模块')}</p>
-              )}
-              {modules.map((m) => (
-                <div className="module-item" key={m.id}>
-                  <button className="module-open" onClick={() => { setActiveModule(m); setModuleMenu(false) }}>
-                    <span className="module-icon">
-                      {m.icon ? <img src={`wdmod://${m.id}/${m.icon}`} alt="" /> : m.name.slice(0, 1)}
-                    </span>
-                    <span className="module-name">
-                      <strong>{m.name}</strong>
-                      <em>{m.version || m.id}</em>
-                    </span>
-                  </button>
-                  <button
-                    className="module-remove"
-                    title={t('删除模块')}
-                    aria-label={t('删除模块')}
-                    onClick={async () => {
-                      if (!window.confirm(tf('删除模块「{0}」？', m.name))) return
-                      try {
-                        await wd.modules.remove(m.id)
-                        if (activeModule?.id === m.id) setActiveModule(null)
-                        await refreshModules()
-                        push(tf('已删除模块「{0}」', m.name))
-                      } catch (err: any) {
-                        push(cleanErr(err), 'err')
-                      }
-                    }}
-                  >
-                    <IconTrash />
-                  </button>
+        <div className="launcher">
+          <div className="app-logo worl">
+            <button
+              className="app-logo-hit"
+              title={activeModule ? t('回到世界') : t('模块管理器')}
+              onClick={() => {
+                if (activeModule) {
+                  setActiveModule(null)
+                  setModuleMenu(false)
+                  return
+                }
+                setModuleMenu((v) => !v)
+              }}
+            >
+              <Logo />
+              <span className="wordmark">worlDrop</span>
+              <em className="tag">{`v${__APP_VERSION__}`}</em>
+            </button>
+            {!online && (
+              <span className="net-badge" title={t('未联网')}>
+                <i className="net-dot" />
+                {t('离线中')}
+              </span>
+            )}
+            {moduleMenu && (
+              <div className="module-menu" onClick={(e) => e.stopPropagation()}>
+                <div className="module-menu-head">
+                  <strong>{t('模块')}</strong>
+                  <span>{modules.length}</span>
                 </div>
-              ))}
-              <p className="module-menu-hint">{t('把模块文件夹拖到窗口里即可安装')}</p>
-            </div>
-          )}
+                {modules.length === 0 && (
+                  <p className="module-menu-empty">{t('还没有模块')}</p>
+                )}
+                {modules.map((m) => (
+                  <div className="module-item" key={m.id}>
+                    <button className="module-open" onClick={() => { setActiveModule(m); setModuleMenu(false); setSearchOpen(false) }}>
+                      <span className="module-icon">
+                        {m.icon ? <img src={`wdmod://${m.id}/${m.icon}`} alt="" /> : m.name.slice(0, 1)}
+                      </span>
+                      <span className="module-name">
+                        <strong>{m.name}</strong>
+                        <em>{m.version || m.id}</em>
+                      </span>
+                    </button>
+                    <button
+                      className="module-remove"
+                      title={t('删除模块')}
+                      aria-label={t('删除模块')}
+                      onClick={async () => {
+                        if (!window.confirm(tf('删除模块「{0}」？', m.name))) return
+                        try {
+                          await wd.modules.remove(m.id)
+                          if (activeModule?.id === m.id) setActiveModule(null)
+                          await refreshModules()
+                          push(tf('已删除模块「{0}」', m.name))
+                        } catch (err: any) {
+                          push(cleanErr(err), 'err')
+                        }
+                      }}
+                    >
+                      <IconTrash />
+                    </button>
+                  </div>
+                ))}
+                <p className="module-menu-hint">{t('把模块文件夹拖到窗口里即可安装')}</p>
+              </div>
+            )}
+          </div>
+          {modules.map((m) => (
+            <button
+              key={m.id}
+              className={`app-logo mod ${activeModule?.id === m.id ? 'active' : ''}`}
+              title={m.name}
+              onClick={() => { setActiveModule(m); setModuleMenu(false); setSearchOpen(false) }}
+            >
+              <span className="app-logo-icon">
+                {(m.logo || m.icon) ? <img src={`wdmod://${m.id}/${m.logo || m.icon}`} alt="" /> : m.name.slice(0, 1)}
+              </span>
+              <span className="wordmark">{m.name}</span>
+              <em className="tag module-tag">{m.version}</em>
+            </button>
+          ))}
         </div>
-        <button className="omni" onClick={() => setSearchOpen((v) => !v)}>
-          <IconSearch />
-          <span>{t('搜索模组、光影…')}</span>
-          <kbd>⌘K</kbd>
-        </button>
+        {!activeModule && (
+          <button className="omni" onClick={() => setSearchOpen((v) => !v)}>
+            <IconSearch />
+            <span>{t('搜索模组、光影…')}</span>
+            <kbd>⌘K</kbd>
+          </button>
+        )}
         <div className="bar-right">
           <button
             className={`offline-chip ${account ? 'premium' : ''}`}
@@ -1114,26 +1162,10 @@ export default function App() {
         </div>
       </header>
 
-      {modules.length > 0 && (
-        <div className="module-switcher">
-          <button className={`module-tab ${!activeModule ? 'on' : ''}`} onClick={() => { setActiveModule(null); setModuleMenu(false) }}>
-            {t('世界')}
-          </button>
-          {modules.map((m) => (
-            <button
-              key={m.id}
-              className={`module-tab ${activeModule?.id === m.id ? 'on' : ''}`}
-              onClick={() => { setActiveModule(m); setModuleMenu(false) }}
-            >
-              {m.name}
-            </button>
-          ))}
-          <span className="module-swipe-hint">{t('← 左右滑动切换 →')}</span>
-        </div>
-      )}
-
-      <main
-        className={`stage ${stageDrag ? 'stage-drop' : ''}`}
+      <div className={`workspace ${activeModule ? 'module-open' : ''}`}>
+        <div className="workspace-pane home">
+          <main
+            className={`stage ${stageDrag ? 'stage-drop' : ''}`}
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes('Files')) return
           e.preventDefault()
@@ -1358,20 +1390,22 @@ export default function App() {
             </div>
           ))}
         </div>
-      </main>
-
-      {activeModule && (
-        <div className="module-view">
-          <iframe
-            key={activeModule.id}
-            ref={moduleFrameRef}
-            className="module-frame"
-            title={activeModule.name}
-            src={`wdmod://${activeModule.id}/${activeModule.entry}`}
-            onLoad={sendModuleInit}
-          />
+          </main>
         </div>
-      )}
+
+        <div className={`workspace-pane module ${activeModule ? 'on' : ''}`}>
+          {modulePane && (
+            <iframe
+              key={modulePane.id}
+              ref={moduleFrameRef}
+              className="module-frame"
+              title={modulePane.name}
+              src={`wdmod://${modulePane.id}/${modulePane.entry}`}
+              onLoad={sendModuleInit}
+            />
+          )}
+        </div>
+      </div>
 
       {moduleSkin && (
         <div className="overlay" onClick={() => { if (!moduleSkinBusy) setModuleSkin(null) }}>

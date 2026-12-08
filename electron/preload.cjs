@@ -93,7 +93,12 @@ contextBridge.exposeInMainWorld('wd', {
     cancel: () => ipcRenderer.invoke('wd:auth:cancel'),
     signout: () => ipcRenderer.invoke('wd:auth:signout'),
     refresh: () => ipcRenderer.invoke('wd:auth:refresh'),
-    onProgress: (cb) => {
+    onSwipe: (cb) => {
+    const handler = (_e, direction) => cb(direction)
+    ipcRenderer.on('wd:swipe', handler)
+    return () => ipcRenderer.removeListener('wd:swipe', handler)
+  },
+  onProgress: (cb) => {
       const handler = (_e, payload) => cb(payload)
       ipcRenderer.on('wd:auth:progress', handler)
       return () => ipcRenderer.removeListener('wd:auth:progress', handler)

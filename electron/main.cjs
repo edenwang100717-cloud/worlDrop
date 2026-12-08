@@ -94,6 +94,7 @@ function readModuleManifestSync(dir) {
       version: String(meta.version || ''),
       entry,
       icon: meta.icon ? String(meta.icon) : null,
+      logo: meta.logo ? String(meta.logo) : null,
       description: String(meta.description || '').slice(0, 200),
       path: dir,
     }
@@ -3580,6 +3581,13 @@ function createWindow() {
   })
 
   win.once('ready-to-show', () => win.show())
+
+  // 三指左右滑：macOS 触控板切模块
+  win.webContents.on('swipe', (_e, direction) => {
+    if (direction === 'left' || direction === 'right') {
+      try { win.webContents.send('wd:swipe', direction) } catch {}
+    }
+  })
 
   if (process.env.WD_DEV_URL) {
     win.loadURL(process.env.WD_DEV_URL)
