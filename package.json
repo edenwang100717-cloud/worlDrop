@@ -7,7 +7,8 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node scripts/ensure-electron.mjs && node build.mjs && electron .",
-    "shot": "node scripts/ensure-electron.mjs && node scripts/shot.mjs"
+    "shot": "node scripts/ensure-electron.mjs && node scripts/shot.mjs",
+    "test:modules": "node scripts/test-modules.cjs"
   },
   "dependencies": {
     "@xmcl/core": "^2.16.3",
@@ -27,6 +28,6 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   },
-  "buildNumber": 35,
+  "buildNumber": 36,
   "license": "SEE LICENSE IN LICENSE"
 }

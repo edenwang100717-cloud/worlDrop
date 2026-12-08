@@ -24,7 +24,7 @@ await fs.writeFile('dist/index.html', `<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' https:;" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: wdmod:; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; frame-src wdmod:;" />
     <title>worlDrop</title>
     <link rel="stylesheet" href="./assets/app.css" />
   </head>

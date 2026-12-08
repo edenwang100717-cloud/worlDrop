@@ -12,6 +12,15 @@ const FALLBACK_VERSIONS = [
 
 type Toast = { id: number; text: string; kind: 'ok' | 'err' }
 
+type ModuleInfo = {
+  id: string
+  name: string
+  version: string
+  entry: string
+  icon?: string | null
+  description?: string
+}
+
 /** 主进程发来的是中文模板 + 参数，这里按当前语言渲染 */
 function pmsg(p: any, fallback = ''): string {
   if (!p?.message) return fallback
@@ -111,6 +120,12 @@ export default function App() {
   const [renameLocked, setRenameLocked] = useState(false)
   const [askRemove, setAskRemove] = useState<{ worldId: string; filename: string; bucket: string; title: string } | null>(null)
   const trayTimer = useRef<number | null>(null)
+  const [modules, setModules] = useState<ModuleInfo[]>([])
+  const [activeModule, setActiveModule] = useState<ModuleInfo | null>(null)
+  const [moduleMenu, setModuleMenu] = useState(false)
+  const [moduleSkin, setModuleSkin] = useState<{ dataUrl: string; fileName: string } | null>(null)
+  const [moduleSkinBusy, setModuleSkinBusy] = useState('')
+  const moduleFrameRef = useRef<HTMLIFrameElement | null>(null)
 
   const push = useCallback((text: string, kind: 'ok' | 'err' = 'ok') => {
     const id = Date.now() + Math.random()
@@ -146,6 +161,73 @@ export default function App() {
       .catch(() => {})
       .finally(() => setBooting(false))
   }, [])
+
+  const refreshModules = useCallback(async () => {
+    try {
+      const list = await wd.modules?.list?.()
+      if (Array.isArray(list)) setModules(list)
+    } catch {}
+  }, [])
+
+  useEffect(() => {
+    void refreshModules()
+    const onClick = (e: PointerEvent) => {
+      if (!moduleMenu) return
+      if (!(e.target as Element)?.closest?.('.brand, .module-menu')) setModuleMenu(false)
+    }
+    document.addEventListener('pointerdown', onClick)
+    return () => document.removeEventListener('pointerdown', onClick)
+  }, [moduleMenu, refreshModules])
+
+  const switchModule = useCallback((delta: number) => {
+    const order: Array<string | null> = [null, ...modules.map((m) => m.id)]
+    const idx = activeModule ? order.indexOf(activeModule.id) : 0
+    const next = order[(idx + delta + order.length) % order.length]
+    setActiveModule(next ? modules.find((m) => m.id === next) || null : null)
+    setModuleMenu(false)
+  }, [modules, activeModule])
+
+  // 触控板左右滑动切换「世界 / 模块」
+  useEffect(() => {
+    let lock = 0
+    const onWheel = (e: WheelEvent) => {
+      if (modules.length === 0) return
+      if (Math.abs(e.deltaX) < 45 || Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.1) return
+      if ((e.target as Element)?.closest?.('input, textarea, select, [contenteditable="true"]')) return
+      if (Date.now() < lock) return
+      lock = Date.now() + 620
+      switchModule(e.deltaX > 0 ? 1 : -1)
+    }
+    window.addEventListener('wheel', onWheel, { passive: true })
+    return () => window.removeEventListener('wheel', onWheel)
+  }, [modules.length, switchModule])
+
+  const moduleWorlds = () => worlds.map((w) => ({ id: w.id, name: w.name, mcVersion: w.mcVersion }))
+  const sendModuleInit = () => {
+    const frame = moduleFrameRef.current
+    if (!frame?.contentWindow) return
+    frame.contentWindow.postMessage({ type: 'worlDrop:init', module: activeModule?.id || '', worlds: moduleWorlds() }, '*')
+  }
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      const frame = moduleFrameRef.current
+      if (!frame || e.source !== frame.contentWindow) return
+      const d: any = e.data || {}
+      if (d.type === 'worlDrop:moduleReady' || d.type === 'worlDrop:requestWorlds') {
+        frame.contentWindow?.postMessage({ type: 'worlDrop:worlds', worlds: moduleWorlds() }, '*')
+      }
+      if (d.type === 'worlDrop:importSkin' && typeof d.dataUrl === 'string') {
+        setModuleSkin({ dataUrl: d.dataUrl, fileName: String(d.fileName || 'skin.png') })
+      }
+    }
+    window.addEventListener('message', onMsg)
+    return () => window.removeEventListener('message', onMsg)
+  }, [worlds, activeModule])
+
+  useEffect(() => {
+    if (activeModule && !modules.some((m) => m.id === activeModule.id)) setActiveModule(null)
+  }, [modules, activeModule])
 
   useEffect(() => {
     wd.worlds.list().then((list: World[]) => {
@@ -925,9 +1007,33 @@ export default function App() {
   }
 
   return (
-    <div className={`app ${searchOpen ? 'panel-open' : ''}`}>
+    <div
+      className={`app ${searchOpen ? 'panel-open' : ''} ${activeModule ? 'module-active' : ''}`}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }}
+      onDrop={async (e) => {
+        // 落在 header 等非 stage 区域时，也只有模块文件夹会在这里安装
+        if (e.defaultPrevented || !e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        const paths = Array.from(e.dataTransfer.files || []).map((f) => wd.pathForFile(f)).filter(Boolean)
+        if (!paths.length) return
+        try {
+          const items = await wd.sniff(paths)
+          const mods = items.filter((i: any) => i.kind === 'module')
+          if (!mods.length) return
+          setBusy('module')
+          for (const m of mods) await wd.modules.install({ path: m.path })
+          await refreshModules()
+          push(tf('已安装 {0} 个模块', mods.length))
+          setModuleMenu(true)
+        } catch (err: any) {
+          push(cleanErr(err), 'err')
+        } finally {
+          setBusy(null)
+        }
+      }}
+    >
       <header className="bar">
-        <div className="brand">
+        <div className="brand" role="button" tabIndex={0} title={t('模块管理器')} onClick={() => setModuleMenu((v) => !v)}>
           <Logo />
           <span className="wordmark">worlDrop</span>
           <em className="tag">{`v${__APP_VERSION__}`}</em>
@@ -936,6 +1042,49 @@ export default function App() {
               <i className="net-dot" />
               {t('离线中')}
             </span>
+          )}
+          {moduleMenu && (
+            <div className="module-menu" onClick={(e) => e.stopPropagation()}>
+              <div className="module-menu-head">
+                <strong>{t('模块')}</strong>
+                <span>{modules.length}</span>
+              </div>
+              {modules.length === 0 && (
+                <p className="module-menu-empty">{t('还没有模块')}</p>
+              )}
+              {modules.map((m) => (
+                <div className="module-item" key={m.id}>
+                  <button className="module-open" onClick={() => { setActiveModule(m); setModuleMenu(false) }}>
+                    <span className="module-icon">
+                      {m.icon ? <img src={`wdmod://${m.id}/${m.icon}`} alt="" /> : m.name.slice(0, 1)}
+                    </span>
+                    <span className="module-name">
+                      <strong>{m.name}</strong>
+                      <em>{m.version || m.id}</em>
+                    </span>
+                  </button>
+                  <button
+                    className="module-remove"
+                    title={t('删除模块')}
+                    aria-label={t('删除模块')}
+                    onClick={async () => {
+                      if (!window.confirm(tf('删除模块「{0}」？', m.name))) return
+                      try {
+                        await wd.modules.remove(m.id)
+                        if (activeModule?.id === m.id) setActiveModule(null)
+                        await refreshModules()
+                        push(tf('已删除模块「{0}」', m.name))
+                      } catch (err: any) {
+                        push(cleanErr(err), 'err')
+                      }
+                    }}
+                  >
+                    <IconTrash />
+                  </button>
+                </div>
+              ))}
+              <p className="module-menu-hint">{t('把模块文件夹拖到窗口里即可安装')}</p>
+            </div>
           )}
         </div>
         <button className="omni" onClick={() => setSearchOpen((v) => !v)}>
@@ -965,6 +1114,24 @@ export default function App() {
         </div>
       </header>
 
+      {modules.length > 0 && (
+        <div className="module-switcher">
+          <button className={`module-tab ${!activeModule ? 'on' : ''}`} onClick={() => { setActiveModule(null); setModuleMenu(false) }}>
+            {t('世界')}
+          </button>
+          {modules.map((m) => (
+            <button
+              key={m.id}
+              className={`module-tab ${activeModule?.id === m.id ? 'on' : ''}`}
+              onClick={() => { setActiveModule(m); setModuleMenu(false) }}
+            >
+              {m.name}
+            </button>
+          ))}
+          <span className="module-swipe-hint">{t('← 左右滑动切换 →')}</span>
+        </div>
+      )}
+
       <main
         className={`stage ${stageDrag ? 'stage-drop' : ''}`}
         onDragOver={(e) => {
@@ -986,6 +1153,21 @@ export default function App() {
           const paths = Array.from(e.dataTransfer.files || []).map((f) => wd.pathForFile(f)).filter(Boolean)
           if (!paths.length) return
           const items = await wd.sniff(paths)
+          const mods = items.filter((i: any) => i.kind === 'module')
+          if (mods.length) {
+            setBusy('module')
+            try {
+              for (const m of mods) await wd.modules.install({ path: m.path })
+              await refreshModules()
+              push(tf('已安装 {0} 个模块', mods.length))
+              setModuleMenu(true)
+            } catch (err: any) {
+              push(cleanErr(err), 'err')
+            } finally {
+              setBusy(null)
+            }
+            return
+          }
           const skins = items.filter((i: any) => i.kind === 'skin')
           if (skins.length === 1) {
             // 拖进来的是一张皮肤：问一下要装到哪里
@@ -1177,6 +1359,59 @@ export default function App() {
           ))}
         </div>
       </main>
+
+      {activeModule && (
+        <div className="module-view">
+          <iframe
+            key={activeModule.id}
+            ref={moduleFrameRef}
+            className="module-frame"
+            title={activeModule.name}
+            src={`wdmod://${activeModule.id}/${activeModule.entry}`}
+            onLoad={sendModuleInit}
+          />
+        </div>
+      )}
+
+      {moduleSkin && (
+        <div className="overlay" onClick={() => { if (!moduleSkinBusy) setModuleSkin(null) }}>
+          <div className="dialog module-import" onClick={(e) => e.stopPropagation()}>
+            <h3>{t('导入到哪个世界？')}</h3>
+            <p className="dialog-note">{t('选一个世界，皮肤会直接写进它的 CustomSkinLoader。')}</p>
+            {worlds.length === 0 ? (
+              <p className="dialog-note">{t('还没有世界，先去新建一个。')}</p>
+            ) : (
+              <div className="module-world-list">
+                {worlds.map((w) => (
+                  <button
+                    key={w.id}
+                    className="module-world"
+                    disabled={Boolean(moduleSkinBusy)}
+                    onClick={async () => {
+                      setModuleSkinBusy(w.id)
+                      try {
+                        const r = await wd.skin.applyLocal({ worldIds: [w.id], dataUrl: moduleSkin.dataUrl, fileName: moduleSkin.fileName })
+                        push(r?.message || tf('皮肤已导入「{0}」', w.name))
+                        setModuleSkin(null)
+                      } catch (err: any) {
+                        push(cleanErr(err), 'err')
+                      } finally {
+                        setModuleSkinBusy('')
+                      }
+                    }}
+                  >
+                    <strong>{w.name}</strong>
+                    <span>{w.mcVersion} · {LOADER_LABEL[w.loader] || w.loader}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="actions">
+              <button className="ghost" onClick={() => setModuleSkin(null)} disabled={Boolean(moduleSkinBusy)}>{t('取消')}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <SearchPanel
         open={searchOpen}

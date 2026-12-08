@@ -4,6 +4,11 @@ contextBridge.exposeInMainWorld('wd', {
   platform: process.platform,
   pathForFile: (file) => webUtils.getPathForFile(file),
   identity: () => ipcRenderer.invoke('wd:identity'),
+  modules: {
+    list: () => ipcRenderer.invoke('wd:modules:list'),
+    install: (payload) => ipcRenderer.invoke('wd:modules:install', payload),
+    remove: (id) => ipcRenderer.invoke('wd:modules:remove', id),
+  },
   readAsDataUrl: (p) => ipcRenderer.invoke('wd:readAsDataUrl', p),
   skin: {
     applyLocal: (payload) => ipcRenderer.invoke('wd:skin:applyLocal', payload),

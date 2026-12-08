@@ -77,6 +77,14 @@ worlDrop 以**世界**为单位：
 - **正版身份走官网**：拖入后直接给官方换肤页入口，启动器不代改账号皮肤
 - 离线身份写 `CustomSkinLoader/LocalSkin/skins/<玩家名>.png`，文件名与启动时用的玩家名严格一致
 
+### 模块
+
+- 点左上角 worlDrop 图标打开模块管理器，可以打开或删除已装模块
+- 把模块文件夹拖进窗口即可安装；模块格式见 `skindrop/module/module.json`
+- 模块页面通过 `wdmod://` 协议加载，顶部标签或左右滑动在「世界 / 模块」之间切换
+- **skinDrop 已经是模块**：`skindrop/module`（或桌面 `skinDrop-module`）拖进来即可
+- 模块里导出皮肤时选「导入 worlDrop 世界」，直接写进选中世界的 `CustomSkinLoader/LocalSkin/skins/`
+
 ### 账号
 
 - 正版登录已打通：应用内窗口完成微软授权，Mojang 审核已通过，可进正版服务器
@@ -94,7 +102,6 @@ worlDrop 以**世界**为单位：
 - **Windows 版**（当前最大短板）
 - 代码签名 + 公证（未签名导致首次打开会提示）
 - 自动更新
-- skinDrop 的编辑闭环还在打磨（画布底色、导出后的一致性）
 - `.mrpack` 导入导出
 
 ---
@@ -156,7 +163,7 @@ electron/mc/           版本清单、下载、安装、启动、Java、NBT、JA
 src/App.tsx            界面与拖拽逻辑
 src/styles.css         全部样式
 src/i18n.ts            中英文案（中文原文当 key）
-skindrop/              独立的皮肤编辑器（同款视觉，粉色主题）
+skindrop/              独立皮肤编辑器；skindrop/module 是可拖入 worlDrop 的模块文件夹
 site/                  落地页
 scripts/build-dmg.sh   打包
 scripts/bump-version.mjs  版本号自增（0.3.0.N）
@@ -191,7 +198,7 @@ scripts/bump-version.mjs  版本号自增（0.3.0.N）
 1. Windows 支持（先能跑原版世界，再补模组与加载器）
 2. 代码签名 + 公证
 3. 崩溃归因做成可复用的弹窗
-4. 皮肤：把 skinDrop 和世界打通得更顺（现在靠手动拖 PNG）
+4. 模块市场与模块更新（现在靠本地文件夹拖入）
 ```
 
 ---

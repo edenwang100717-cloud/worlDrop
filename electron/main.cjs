@@ -1,6 +1,7 @@
-const { app, BrowserWindow, ipcMain, shell, clipboard, safeStorage } = require('electron')
+const { app, BrowserWindow, ipcMain, shell, clipboard, safeStorage, protocol, net } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs/promises')
+const { pathToFileURL } = require('node:url')
 const crypto = require('node:crypto')
 const AdmZip = require('adm-zip')
 const { installVersion } = require('./mc/install.cjs')
@@ -25,6 +26,11 @@ function builtinClientId() {
 }
 const fsSync = require('node:fs')
 const os = require('node:os')
+
+// 模块页面用自定义协议加载，避免把模块文件塞进 app 包，也避开 file:// 的跨源问题
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'wdmod', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
+])
 
 // 测试用：把数据目录指到临时位置，绝不碰用户真实的世界清单
 if (process.env.WORLDROP_USER_DATA) {
@@ -63,6 +69,87 @@ const dataDir = () => app.getPath('userData')
 const storeFile = () => path.join(dataDir(), 'worlds.json')
 const settingsFile = () => path.join(dataDir(), 'settings.json')
 const worldDir = (id) => path.join(dataDir(), 'worlds', id)
+/* ────────────────────────── modules ────────────────────────── */
+
+const modulesDir = () => path.join(dataDir(), 'modules')
+const MODULE_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/
+
+function sanitizeModuleId(v) {
+  const id = String(v || '').trim().toLowerCase()
+  return MODULE_ID.test(id) ? id : null
+}
+
+function readModuleManifestSync(dir) {
+  try {
+    const raw = fsSync.readFileSync(path.join(dir, 'module.json'), 'utf8')
+    const meta = JSON.parse(raw)
+    const id = sanitizeModuleId(meta.id)
+    if (!id) return null
+    const entry = String(meta.entry || 'index.html').replace(/^[/\\]+/, '')
+    if (!entry || entry.includes('..')) return null
+    if (!fsSync.existsSync(path.join(dir, entry))) return null
+    return {
+      id,
+      name: String(meta.name || id).slice(0, 60),
+      version: String(meta.version || ''),
+      entry,
+      icon: meta.icon ? String(meta.icon) : null,
+      description: String(meta.description || '').slice(0, 200),
+      path: dir,
+    }
+  } catch {
+    return null
+  }
+}
+
+async function listModules() {
+  const root = modulesDir()
+  let names = []
+  try { names = await fs.readdir(root) } catch { return [] }
+  const out = []
+  for (const name of names) {
+    if (name.startsWith('.')) continue
+    const dir = path.join(root, name)
+    try {
+      if (!(await fs.stat(dir)).isDirectory()) continue
+    } catch { continue }
+    const meta = readModuleManifestSync(dir)
+    if (meta) out.push(meta)
+  }
+  out.sort((a, b) => a.name.localeCompare(b.name, 'zh'))
+  return out
+}
+
+async function installModule(src) {
+  const stat = await fs.stat(src).catch(() => null)
+  if (!stat?.isDirectory()) throw new Error('模块必须是文件夹')
+  const meta = readModuleManifestSync(src)
+  if (!meta) throw new Error('模块缺少 module.json，或 entry 文件不存在')
+  const root = modulesDir()
+  await fs.mkdir(root, { recursive: true })
+  const target = path.join(root, meta.id)
+  const tmp = path.join(root, `.install-${meta.id}-${process.pid}-${Date.now()}`)
+  try {
+    await fs.cp(src, tmp, { recursive: true, dereference: true })
+    await fs.rm(target, { recursive: true, force: true })
+    await fs.rename(tmp, target)
+  } catch (err) {
+    await fs.rm(tmp, { recursive: true, force: true }).catch(() => {})
+    throw err
+  }
+  const installed = readModuleManifestSync(target)
+  if (!installed) throw new Error('安装在复制后校验失败')
+  return installed
+}
+
+async function removeModule(id) {
+  const clean = sanitizeModuleId(id)
+  if (!clean) throw new Error('模块 id 不对')
+  await fs.rm(path.join(modulesDir(), clean), { recursive: true, force: true })
+  return true
+}
+
+
 
 /* ────────────────────────── store ────────────────────────── */
 
@@ -511,6 +598,11 @@ function sniffOne(filePath) {
   // 存档文件夹：有 level.dat 就认，图标用存档自带的 icon.png
   try {
     if (fsSync.statSync(filePath).isDirectory()) {
+      // 模块文件夹：有 module.json 就优先按模块认，不再当存档/世界包
+      const moduleDir = readModuleManifestSync(filePath)
+      if (moduleDir) {
+        return { ...base, kind: 'module', title: moduleDir.name, meta: { moduleId: moduleDir.id, version: moduleDir.version, entry: moduleDir.entry } }
+      }
       const bundleJson = path.join(filePath, 'world.json')
       if (fsSync.existsSync(bundleJson)) {
         let meta = {}
@@ -1169,6 +1261,10 @@ async function syncIrisConfig(world) {
 /* ────────────────────────── ipc ────────────────────────── */
 
 function registerIpc() {
+  ipcMain.handle('wd:modules:list', async () => listModules())
+  ipcMain.handle('wd:modules:install', async (_e, { path: src }) => installModule(src))
+  ipcMain.handle('wd:modules:remove', async (_e, id) => removeModule(id))
+
   ipcMain.handle('wd:sniff', async (_e, paths) => {
     const out = []
     for (const p of paths) {
@@ -3530,6 +3626,23 @@ if (!gotLock) {
     setCacheFile(path.join(dataDir(), 'modmeta-cache.json'))
     // 启动器自己下的 JRE 也要参与检测
     registerJavaRoot(path.join(dataDir(), 'java'))
+    // wdmod://<模块id>/<文件>：把模块目录安全地映射成页面源
+    protocol.handle('wdmod', async (request) => {
+      try {
+        const u = new URL(request.url)
+        const id = sanitizeModuleId(u.hostname)
+        if (!id) return new Response('bad module', { status: 404 })
+        const root = path.join(modulesDir(), id)
+        const meta = readModuleManifestSync(root)
+        if (!meta) return new Response('module not found', { status: 404 })
+        const rel = decodeURIComponent(u.pathname).replace(/^[/\\]+/, '')
+        const file = path.resolve(root, rel || meta.entry)
+        if (file !== root && !file.startsWith(root + path.sep)) return new Response('forbidden', { status: 403 })
+        return net.fetch(pathToFileURL(file).toString())
+      } catch {
+        return new Response('not found', { status: 404 })
+      }
+    })
     registerIpc()
     createWindow()
     app.on('activate', () => {

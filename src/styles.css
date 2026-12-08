@@ -108,6 +108,56 @@ body {
 }
 
 .bar-right { display: flex; gap: 8px; margin-left: auto; }
+/* ───────────────────────── modules ───────────────────────── */
+.brand { cursor: pointer; -webkit-app-region: no-drag; position: relative; border-radius: 10px; padding: 4px 6px; margin-left: -6px; }
+.brand:hover { background: rgba(23, 163, 74, 0.06); }
+.module-menu {
+  position: absolute; top: 42px; left: 0; width: 310px; padding: 10px;
+  border-radius: 16px; border: 1px solid var(--line); background: #fff;
+  box-shadow: 0 24px 60px -24px rgba(19, 38, 29, 0.45); z-index: 70;
+  display: flex; flex-direction: column; gap: 4px; cursor: default;
+  -webkit-app-region: no-drag;
+}
+.module-menu-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 8px; }
+.module-menu-head strong { font-size: 13px; font-weight: 600; }
+.module-menu-head span { font-size: 11px; color: var(--muted); }
+.module-menu-empty { margin: 4px 8px 8px; font-size: 12px; color: var(--muted); }
+.module-item { display: flex; align-items: center; gap: 4px; border-radius: 10px; }
+.module-item:hover { background: rgba(23, 163, 74, 0.06); }
+.module-open { flex: 1; display: flex; align-items: center; gap: 9px; padding: 8px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.module-icon { width: 28px; height: 28px; flex: none; border-radius: 8px; display: grid; place-items: center; background: rgba(23, 163, 74, 0.08); color: var(--accent-ink); font-size: 12px; font-weight: 700; overflow: hidden; }
+.module-icon img { width: 100%; height: 100%; object-fit: cover; }
+.module-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.module-name strong { font-size: 12.5px; font-weight: 600; }
+.module-name em { font-style: normal; font-size: 10.5px; color: var(--muted); }
+.module-remove { width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.module-remove:hover { background: #fdecec; color: #c0392b; }
+.module-menu-hint { margin: 8px 8px 2px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+.module-switcher {
+  height: 36px; flex: none; display: flex; align-items: center; gap: 4px;
+  padding: 0 18px; border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.62); backdrop-filter: blur(14px);
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; z-index: 24;
+}
+.module-switcher::-webkit-scrollbar { display: none; }
+.module-tab { height: 26px; padding: 0 11px; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.module-tab:hover { color: var(--ink); background: rgba(23, 163, 74, 0.06); }
+.module-tab.on { color: var(--accent-ink); background: rgba(23, 163, 74, 0.1); border-color: rgba(23, 163, 74, 0.16); font-weight: 600; }
+.module-swipe-hint { margin-left: auto; font-size: 10.5px; color: var(--muted); white-space: nowrap; opacity: .7; }
+
+.module-view { position: fixed; left: 0; right: 0; top: 88px; bottom: 0; z-index: 20; background: #f6f7f5; }
+.module-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+.app.module-active .stage { visibility: hidden; }
+.app.module-active .pack-fab, .app.module-active .undo-fab { display: none; }
+.module-import { width: 520px; max-width: calc(100vw - 40px); }
+.module-world-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; margin: 10px 0 4px; }
+.module-world { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.module-world:hover { border-color: rgba(23, 163, 74, 0.35); background: rgba(23, 163, 74, 0.04); }
+.module-world strong { font-size: 12.5px; }
+.module-world span { font-size: 11px; color: var(--muted); }
+.module-world:disabled { opacity: .5; cursor: default; }
+
 
 /* ───────────────────────── stage ───────────────────────── */
 
