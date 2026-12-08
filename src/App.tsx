@@ -117,7 +117,6 @@ export default function App() {
   const [versionsFallback, setVersionsFallback] = useState(false)
   const [tray, setTray] = useState<{ world: World; rect: DOMRect } | null>(null)
   const [dragItem, setDragItem] = useState<{ worldId: string; filename: string; bucket: string; title: string } | null>(null)
-  const [dragModule, setDragModule] = useState<ModuleInfo | null>(null)
   const [moduleConfirm, setModuleConfirm] = useState<ModuleInfo | null>(null)
   const [trashHot, setTrashHot] = useState(false)
   const [renameLocked, setRenameLocked] = useState(false)
@@ -924,11 +923,7 @@ export default function App() {
     }
   }
 
-  const removeModuleByDrag = (m: ModuleInfo) => {
-    setDragModule(null)
-    setTrashHot(false)
-    setModuleConfirm(m)
-  }
+
 
   const confirmRemoveModule = async () => {
     const m = moduleConfirm
@@ -1124,7 +1119,7 @@ export default function App() {
                         setModuleConfirm(m)
                       }}
                     >
-                      <IconTrash />
+                      <span className="module-x">✕</span>
                     </button>
                   </div>
                 ))}
@@ -1136,15 +1131,7 @@ export default function App() {
             <button
               key={m.id}
               className={`app-logo mod ${activeModule?.id === m.id ? 'active' : ''}`}
-              title={t('拖到底部垃圾桶可删除模块')}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.effectAllowed = 'move'
-                e.dataTransfer.setData('text/plain', m.id)
-                setDragModule(m)
-                setTrashHot(false)
-              }}
-              onDragEnd={() => { setDragModule(null); setTrashHot(false) }}
+              title={m.name}
               onClick={() => { setActiveModule(m); setModuleMenu(false); setSearchOpen(false) }}
             >
               <span className="app-logo-icon">
@@ -1446,9 +1433,9 @@ export default function App() {
             <p className="dialog-note">
               {tf('模块「{0}」的文件会被删除，之后可以重新拖入安装。', moduleConfirm.name)}
             </p>
-            <div className="actions">
+            <div className="dialog-actions">
               <button className="ghost" onClick={() => setModuleConfirm(null)}>{t('取消')}</button>
-              <button className="danger-btn" onClick={() => void confirmRemoveModule()}>{t('删除')}</button>
+              <HoldButton label={t('删除')} ms={1300} onComplete={() => void confirmRemoveModule()} />
             </div>
           </div>
         </div>
@@ -1522,7 +1509,7 @@ export default function App() {
         />
       )}
 
-      {(dragItem || dragModule) && (
+      {dragItem && (
         <div
           className={`trash-zone ${trashHot ? 'hot' : ''}`}
           onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setTrashHot(true) }}
@@ -1530,21 +1517,14 @@ export default function App() {
           onDragLeave={() => setTrashHot(false)}
           onDrop={(e) => {
             e.preventDefault()
-            if (dragModule) removeModuleByDrag(dragModule)
-            else if (dragItem) {
-              const item = dragItem
-              setDragItem(null)
-              setTrashHot(false)
-              setAskRemove(item)
-            }
+            const item = dragItem
+            setDragItem(null)
+            setTrashHot(false)
+            if (item) setAskRemove(item)
           }}
         >
           <IconTrash />
-          <span>
-            {dragModule
-              ? (trashHot ? t('松开以删除模块') : t('拖至此处删除模块'))
-              : (trashHot ? t('松开以移除') : t('拖至此处移除'))}
-          </span>
+          <span>{trashHot ? t('松开以移除') : t('拖至此处移除')}</span>
         </div>
       )}
 
