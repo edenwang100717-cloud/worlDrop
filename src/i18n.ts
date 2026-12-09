@@ -99,6 +99,8 @@ const en: Record<string, string> = {
   '创建': 'Create',
   '删除': 'Delete',
   '删除模块？': 'Delete module?',
+  '显示其他模块': 'Show more modules',
+  '收起其他模块': 'Show fewer modules',
   '模块「{0}」的文件会被删除，之后可以重新拖入安装。': 'The files for module "{0}" will be deleted. Drag it back in to reinstall.',
   '已删除模块「{0}」': 'Deleted module "{0}"',
   '「{0}」及其中的存档、模组与配置将一并删除，删除后可以从回收站找回': 'This deletes “{0}” along with its saves, mods and configuration. You can restore it from the trash afterwards',

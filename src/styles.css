@@ -2039,3 +2039,32 @@ select {
 
 .skin-bar{align-items:center}
 .skin-bar-thumb{width:36px;height:36px;border-radius:8px;image-rendering:pixelated;border:1px solid var(--line);background:#fff}
+
+/* 模块溢出：第二个模块后的三点 */
+.omni{transition:width .34s var(--ease-out),opacity .24s var(--ease-out),padding .24s var(--ease-out),margin .24s var(--ease-out),border-color .24s var(--ease-out)}
+.omni.omni-hidden{width:0;min-width:0;max-width:0;flex:0 0 0;padding-inline:0;margin-inline:0;opacity:0;border-width:0;overflow:hidden;pointer-events:none}
+.module-more{
+  width:34px;height:34px;flex:none;border-radius:999px;border:1px solid transparent;background:transparent;
+  display:grid;place-items:center;cursor:pointer;color:var(--muted);
+  transition:background .2s var(--ease-out),transform .3s var(--ease-out);
+}
+.module-more:hover{background:rgba(23,163,74,.06);color:var(--ink)}
+.module-more.open{background:rgba(23,163,74,.10);color:var(--accent-ink)}
+.module-more-dots{display:flex;align-items:center;gap:3px;transition:transform .35s var(--ease-out)}
+.module-more-dots i{width:3px;height:3px;border-radius:50%;background:currentColor;display:block}
+.module-more.open .module-more-dots{transform:rotate(90deg)}
+.app-logo.module-extra{animation:moduleIn .38s var(--ease-out) both}
+@keyframes moduleIn{from{opacity:0;transform:translateX(-8px) scale(.94)}to{opacity:1;transform:none}}
+
+/* 模块多时顶栏收紧，避免换行 */
+.launcher{min-width:0;flex-wrap:nowrap}
+.app-logo{flex:none}
+.app-logo.mod .wordmark{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:104px;
+}
+.launcher.dense .app-logo.mod .tag{display:none}
+.launcher.dense .app-logo.mod{padding-inline:8px}
+.bar-right{flex:none}
+.offline-chip,.bar-right .ghost{white-space:nowrap;flex:none}
+.omni{min-width:0;flex:0 1 440px;white-space:nowrap}
+.omni span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -125,6 +125,7 @@ export default function App() {
   const [modules, setModules] = useState<ModuleInfo[]>([])
   const [activeModule, setActiveModule] = useState<ModuleInfo | null>(null)
   const [moduleMenu, setModuleMenu] = useState(false)
+  const [moduleOverflowOpen, setModuleOverflowOpen] = useState(false)
   const [modulePane, setModulePane] = useState<ModuleInfo | null>(null)
   const [moduleSkin, setModuleSkin] = useState<{ dataUrl: string; fileName: string } | null>(null)
   const [moduleSkinBusy, setModuleSkinBusy] = useState('')
@@ -252,6 +253,24 @@ export default function App() {
   useEffect(() => {
     if (activeModule && !modules.some((m) => m.id === activeModule.id)) setActiveModule(null)
   }, [modules, activeModule])
+
+  useEffect(() => {
+    if (modules.length <= 2) setModuleOverflowOpen(false)
+  }, [modules.length])
+
+  const openModule = (m: ModuleInfo) => {
+    setActiveModule(m)
+    setModuleMenu(false)
+    setSearchOpen(false)
+    setModuleOverflowOpen(modules.findIndex((x) => x.id === m.id) >= 2)
+  }
+
+  const toggleModuleOverflow = () => {
+    setModuleOverflowOpen((open) => {
+      if (open && activeModule && modules.findIndex((m) => m.id === activeModule.id) >= 2) return true
+      return !open
+    })
+  }
 
   useEffect(() => {
     wd.worlds.list().then((list: World[]) => {
@@ -1067,12 +1086,13 @@ export default function App() {
       }}
     >
       <header className="bar">
-        <div className="launcher">
+        <div className={`launcher ${modules.length > 2 ? 'dense' : ''}`}>
           <div className="app-logo worl">
             <button
               className="app-logo-hit"
               title={activeModule ? t('回到世界') : t('模块管理器')}
               onClick={() => {
+                setModuleOverflowOpen(false)
                 if (activeModule) {
                   setActiveModule(null)
                   setModuleMenu(false)
@@ -1102,7 +1122,7 @@ export default function App() {
                 )}
                 {modules.map((m) => (
                   <div className="module-item" key={m.id}>
-                    <button className="module-open" onClick={() => { setActiveModule(m); setModuleMenu(false); setSearchOpen(false) }}>
+                    <button className="module-open" onClick={() => openModule(m)}>
                       <span className="module-icon">
                         {m.icon ? <img src={`wdmod://${m.id}/${m.icon}`} alt="" /> : m.name.slice(0, 1)}
                       </span>
@@ -1127,12 +1147,38 @@ export default function App() {
               </div>
             )}
           </div>
-          {modules.map((m) => (
+          {(modules.length > 2 ? modules.slice(0, 2) : modules).map((m) => (
             <button
               key={m.id}
               className={`app-logo mod ${activeModule?.id === m.id ? 'active' : ''}`}
               title={m.name}
-              onClick={() => { setActiveModule(m); setModuleMenu(false); setSearchOpen(false) }}
+              onClick={() => openModule(m)}
+            >
+              <span className="app-logo-icon">
+                {(m.logo || m.icon) ? <img src={`wdmod://${m.id}/${m.logo || m.icon}`} alt="" /> : m.name.slice(0, 1)}
+              </span>
+              <span className="wordmark">{m.name}</span>
+              <em className="tag module-tag">{m.version}</em>
+            </button>
+          ))}
+          {modules.length > 2 && (
+            <button
+              className={`module-more ${moduleOverflowOpen ? 'open' : ''}`}
+              onClick={toggleModuleOverflow}
+              aria-expanded={moduleOverflowOpen}
+              aria-label={moduleOverflowOpen ? t('收起其他模块') : t('显示其他模块')}
+              title={moduleOverflowOpen ? t('收起其他模块') : t('显示其他模块')}
+            >
+              <span className="module-more-dots"><i /><i /><i /></span>
+            </button>
+          )}
+          {moduleOverflowOpen && modules.slice(2).map((m, i) => (
+            <button
+              key={m.id}
+              className={`app-logo mod module-extra ${activeModule?.id === m.id ? 'active' : ''}`}
+              style={{ animationDelay: `${i * 45}ms` }}
+              title={m.name}
+              onClick={() => openModule(m)}
             >
               <span className="app-logo-icon">
                 {(m.logo || m.icon) ? <img src={`wdmod://${m.id}/${m.logo || m.icon}`} alt="" /> : m.name.slice(0, 1)}
@@ -1143,7 +1189,7 @@ export default function App() {
           ))}
         </div>
         {!activeModule && (
-          <button className="omni" onClick={() => setSearchOpen((v) => !v)}>
+          <button className={`omni ${moduleOverflowOpen ? 'omni-hidden' : ''}`} onClick={() => setSearchOpen((v) => !v)}>
             <IconSearch />
             <span>{t('搜索模组、光影…')}</span>
             <kbd>⌘K</kbd>
