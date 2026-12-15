@@ -744,10 +744,37 @@ async function probeOnline() {
 
 /* ────────────────────────── modrinth ────────────────────────── */
 
-async function mfetch(pathname) {
-  const res = await fetch(MODRINTH + pathname, { headers: { 'User-Agent': UA } })
-  if (!res.ok) throw new Error(`Modrinth ${res.status} ${pathname}`)
-  return res.json()
+// Modrinth 的 project / version 元数据在一次拖拽里会被重复请求很多次
+// （选版本、补依赖、Fabric API、jar 内依赖反查）。做短期缓存 + 并发去重，
+// 只缓存成功结果，失败的下一次仍然重试。
+const mfetchCache = new Map()
+const MFETCH_TTL = 2 * 60 * 1000
+
+function mfetch(pathname) {
+  const now = Date.now()
+  const hit = mfetchCache.get(pathname)
+  if (hit && hit.expires > now) return hit.promise
+  const promise = (async () => {
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), 15000)
+    try {
+      const res = await fetch(MODRINTH + pathname, { headers: { 'User-Agent': UA }, signal: ctrl.signal })
+      if (!res.ok) throw new Error(`Modrinth ${res.status} ${pathname}`)
+      return await res.json()
+    } finally {
+      clearTimeout(timer)
+    }
+  })().catch((err) => {
+    const cur = mfetchCache.get(pathname)
+    if (cur && cur.promise === promise) mfetchCache.delete(pathname)
+    throw err
+  })
+  mfetchCache.set(pathname, { promise, expires: now + MFETCH_TTL })
+  if (mfetchCache.size > 400) {
+    const first = mfetchCache.keys().next().value
+    if (first !== undefined) mfetchCache.delete(first)
+  }
+  return promise
 }
 
 async function bestVersion(projectId, mcVersion, loaders) {
@@ -759,16 +786,175 @@ async function bestVersion(projectId, mcVersion, loaders) {
   return list.sort((a, b) => new Date(b.date_published) - new Date(a.date_published))[0]
 }
 
-async function downloadTo(url, dest, sha512) {
-  const res = await fetch(url, { headers: { 'User-Agent': UA } })
-  if (!res.ok) throw new Error(`download ${res.status}`)
-  const buf = Buffer.from(await res.arrayBuffer())
-  if (sha512) {
-    const h = crypto.createHash('sha512').update(buf).digest('hex')
-    if (h !== sha512) throw new Error('hash mismatch')
+const DOWNLOAD_STALL_MS = Math.max(5000, Number(process.env.WORLDROP_DOWNLOAD_STALL_MS) || 20000)
+const DOWNLOAD_MAX_MS = Math.max(10000, Number(process.env.WORLDROP_DOWNLOAD_MAX_MS) || 120000)
+const DOWNLOAD_RETRIES = Math.max(0, Number(process.env.WORLDROP_DOWNLOAD_RETRIES) || 2)
+// 先默认关闭 Range。实测单连接和 4 段并发速度基本持平，而 Range 失败会回退整包；
+// 只有确认某条线路单连接被限速时才用 WORLDROP_RANGE_DOWNLOAD=1 打开。
+const RANGE_DOWNLOAD = process.env.WORLDROP_RANGE_DOWNLOAD === '1'
+const RANGE_MIN_BYTES = 512 * 1024
+const RANGE_PARTS = 4
+const downloadStats = []
+const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/** 带「无数据超时 + 总时限」的请求；慢但持续有数据不会被误杀，彻底卡住才会退出。 */
+async function fetchBufferWithLimits(url, init = {}, { expectedStatus = 200, stallMs = DOWNLOAD_STALL_MS, totalMs = DOWNLOAD_MAX_MS } = {}) {
+  const ctrl = new AbortController()
+  let stallTimer = null
+  const totalTimer = setTimeout(() => ctrl.abort(), totalMs)
+  const armStall = () => {
+    clearTimeout(stallTimer)
+    stallTimer = setTimeout(() => ctrl.abort(), stallMs)
   }
+  armStall()
+  try {
+    const res = await fetch(url, { ...init, signal: ctrl.signal })
+    if (expectedStatus && res.status !== expectedStatus) {
+      try { await res.body?.cancel() } catch {}
+      const err = new Error(`download ${res.status}`)
+      err.status = res.status
+      throw err
+    }
+    if (!res.ok) {
+      const err = new Error(`download ${res.status}`)
+      err.status = res.status
+      throw err
+    }
+    if (!res.body) {
+      const buf = Buffer.from(await res.arrayBuffer())
+      armStall()
+      return { status: res.status, buf }
+    }
+    const reader = res.body.getReader()
+    const chunks = []
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      armStall()
+      chunks.push(Buffer.from(value))
+    }
+    return { status: res.status, buf: Buffer.concat(chunks) }
+  } finally {
+    clearTimeout(stallTimer)
+    clearTimeout(totalTimer)
+  }
+}
+
+/** 普通 GET：失败重试，整次下载与所有重试共用总时限。 */
+async function fetchWhole(url, deadline) {
+  let lastErr = null
+  for (let attempt = 0; attempt <= DOWNLOAD_RETRIES; attempt++) {
+    const remaining = deadline - Date.now()
+    if (remaining < 1000) break
+    try {
+      const { status, buf } = await fetchBufferWithLimits(url, { headers: { 'User-Agent': UA } }, {
+        expectedStatus: 200,
+        totalMs: remaining,
+      })
+      return { buf, status, attempts: attempt + 1 }
+    } catch (e) {
+      lastErr = e
+      if (e && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) break
+      if (attempt < DOWNLOAD_RETRIES) await sleepMs(500 * (attempt + 1))
+    }
+  }
+  throw lastErr || new Error('download aborted')
+}
+
+async function downloadTo(url, dest, sha512, size) {
+  const started = Date.now()
+  const deadline = started + DOWNLOAD_MAX_MS
+  const total = Number(size)
+  let buf = null
+  let status = null
+  let attempts = 0
+  let usedRange = false
+  let fallback = false
+  let skipped = false
+
+  // 同一目标已经存在且 sha512 一致：不重复下载（依赖扫描/重复拖拽时很常见）
+  if (sha512) {
+    try {
+      const st = await fs.stat(dest)
+      if (!Number.isFinite(total) || st.size === total) {
+        const h = crypto.createHash('sha512').update(await fs.readFile(dest)).digest('hex')
+        if (h === sha512.toLowerCase()) {
+          skipped = true
+          const record = { url, dest, bytes: st.size, range: false, fallback: false, skipped, attempts: 0, ms: Date.now() - started }
+          downloadStats.push(record); if (downloadStats.length > 80) downloadStats.shift()
+          console.info('[download]', JSON.stringify(record))
+          return st.size
+        }
+      }
+    } catch {}
+  }
+
+  const rangeOk = RANGE_DOWNLOAD && Number.isFinite(total) && total >= RANGE_MIN_BYTES && /(^|\.)cdn\.modrinth\.com$/i.test((() => { try { return new URL(url).hostname } catch { return '' } })())
+  if (rangeOk) {
+    usedRange = true
+    try {
+      const chunk = Math.ceil(total / RANGE_PARTS)
+      const ranges = []
+      for (let i = 0; i < RANGE_PARTS; i++) {
+        const start = i * chunk
+        const end = Math.min(total - 1, start + chunk - 1)
+        if (start > end) break
+        ranges.push({ start, end })
+      }
+      const chunks = await Promise.all(ranges.map(async ({ start, end }) => {
+        let lastErr = null
+        for (let attempt = 0; attempt <= DOWNLOAD_RETRIES; attempt++) {
+          const remaining = deadline - Date.now()
+          if (remaining < 1000) break
+          try {
+            const { status: st, buf: b } = await fetchBufferWithLimits(url, {
+              headers: { 'User-Agent': UA, Range: `bytes=${start}-${end}`, 'Accept-Encoding': 'identity' },
+            }, { expectedStatus: 206, totalMs: remaining })
+            if (b.length !== end - start + 1) throw new Error('range size mismatch')
+            attempts++
+            return { buf: b, status: st }
+          } catch (e) {
+            lastErr = e
+            if (e && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) break
+            if (attempt < DOWNLOAD_RETRIES) await sleepMs(400 * (attempt + 1))
+          }
+        }
+        throw lastErr || new Error('range aborted')
+      }))
+      buf = Buffer.concat(chunks.map((c) => c.buf))
+      status = chunks[0]?.status || 206
+      if (buf.length !== total) throw new Error('download size mismatch')
+    } catch {
+      buf = null
+      fallback = true
+    }
+  }
+
+  if (!buf) {
+    const whole = await fetchWhole(url, deadline)
+    buf = whole.buf
+    status = whole.status
+    attempts = Math.max(attempts, whole.attempts)
+  }
+
+  let hashMs = 0
+  if (sha512) {
+    const h0 = Date.now()
+    const h = crypto.createHash('sha512').update(buf).digest('hex')
+    hashMs = Date.now() - h0
+    if (h !== sha512.toLowerCase()) throw new Error('hash mismatch')
+  }
+  const w0 = Date.now()
   await fs.mkdir(path.dirname(dest), { recursive: true })
   await fs.writeFile(dest, buf)
+  const writeMs = Date.now() - w0
+  const record = {
+    url, dest, bytes: buf.length, ms: Date.now() - started,
+    range: usedRange, fallback, attempts, status, skipped, hashMs, writeMs,
+  }
+  downloadStats.push(record)
+  if (downloadStats.length > 80) downloadStats.shift()
+  console.info('[download]', JSON.stringify(record))
   return buf.length
 }
 
@@ -922,7 +1108,7 @@ async function installProject(store, world, { projectId, title, iconUrl, force }
 
   const file = version.files.find((f) => f.primary) || version.files[0]
   const destPath = path.join(worldDir(world.id), bucketDir, file.filename)
-  await downloadTo(file.url, destPath, file.hashes.sha512)
+  await downloadTo(file.url, destPath, file.hashes.sha512, file.size)
 
   // 同一个 mod 可能已经以别的文件名存在（比如手动拖进来的），别装第二份
   if (!isShader) {
@@ -954,31 +1140,46 @@ async function installProject(store, world, { projectId, title, iconUrl, force }
   const installedKind = isShader ? 'shader' : 'mod'
   const shaderLoaders = isShader ? (version.loaders || []) : []
 
-  const deps = (version.dependencies || []).filter((d) => d.dependency_type === 'required' && d.project_id)
-  for (const dep of deps) {
-    if (world.mods.some((m) => m.projectId === dep.project_id)) continue
+  const depSeen = new Set()
+  const deps = (version.dependencies || []).filter((d) => {
+    if (d.dependency_type !== 'required' || !d.project_id) return false
+    if (depSeen.has(d.project_id)) return false
+    depSeen.add(d.project_id)
+    return true
+  })
+  // 依赖之间通常互不依赖，元数据查询和下载并行跑；最后按原顺序记录，
+  // 保证报错文案和组装的 world.mods 顺序稳定。
+  const depResults = await Promise.all(deps.map(async (dep) => {
+    if (world.mods.some((m) => m.projectId === dep.project_id)) return null
     try {
       const depVersion = dep.version_id
         ? await mfetch(`/version/${dep.version_id}`)
         : await bestVersion(dep.project_id, world.mcVersion, loadersFor(world))
-      if (!depVersion) { warnings.push(`缺依赖 ${dep.project_id}`); continue }
+      if (!depVersion) return { warning: `缺依赖 ${dep.project_id}` }
       const depFile = depVersion.files.find((f) => f.primary) || depVersion.files[0]
-      await downloadTo(depFile.url, path.join(worldDir(world.id), 'mods', depFile.filename), depFile.hashes.sha512)
+      await downloadTo(depFile.url, path.join(worldDir(world.id), 'mods', depFile.filename), depFile.hashes.sha512, depFile.size)
       const depProject = await mfetch(`/project/${dep.project_id}`)
-      world.mods.push({
-        id: crypto.randomUUID(),
-        filename: depFile.filename,
-        title: depProject.title,
-        icon: depProject.icon_url || null,
-        projectId: dep.project_id,
-        versionId: depVersion.id,
-        enabled: true,
-        required: true,
-        addedAt: new Date().toISOString(),
-      })
+      return {
+        mod: {
+          id: crypto.randomUUID(),
+          filename: depFile.filename,
+          title: depProject.title,
+          icon: depProject.icon_url || null,
+          projectId: dep.project_id,
+          versionId: depVersion.id,
+          enabled: true,
+          required: true,
+          addedAt: new Date().toISOString(),
+        },
+      }
     } catch (e) {
-      warnings.push(String(e.message || e))
+      return { warning: String(e.message || e) }
     }
+  }))
+  for (const r of depResults) {
+    if (!r) continue
+    if (r.mod) world.mods.push(r.mod)
+    if (r.warning) warnings.push(r.warning)
   }
 
   // Modrinth 的 dependencies 经常不全，再用 jar 里声明的 depends 补一遍
@@ -1050,11 +1251,11 @@ async function autoInstallDep(world, modId) {
     modId.replace(/_/g, '-'),
     modId.replace(/-/g, '_'),
   ])]
-  for (const slug of slugs) {
-    try {
-      const p = await mfetch(`/project/${encodeURIComponent(slug)}`)
-      if (!candidates.some((c) => c.id === p.id)) candidates.push(p)
-    } catch {}
+  const direct = await Promise.all(slugs.map(async (slug) => {
+    try { return await mfetch(`/project/${encodeURIComponent(slug)}`) } catch { return null }
+  }))
+  for (const p of direct) {
+    if (p && !candidates.some((c) => c.id === p.id)) candidates.push(p)
   }
 
   if (candidates.length === 0) {
@@ -1063,9 +1264,10 @@ async function autoInstallDep(world, modId) {
       if (world.loader && world.loader !== 'auto') facets.push([`categories:${world.loader}`])
       const qs = new URLSearchParams({ query: modId, limit: '5', facets: JSON.stringify(facets) })
       const res = await mfetch(`/search?${qs}`)
-      for (const h of res.hits || []) {
-        try { candidates.push(await mfetch(`/project/${h.project_id}`)) } catch {}
-      }
+      const projects = await Promise.all((res.hits || []).map(async (h) => {
+        try { return await mfetch(`/project/${h.project_id}`) } catch { return null }
+      }))
+      for (const p of projects) if (p) candidates.push(p)
     } catch {}
   }
 
@@ -1081,7 +1283,7 @@ async function autoInstallDep(world, modId) {
       if (!version) continue
       const file = version.files.find((f) => f.primary) || version.files[0]
       const temp = path.join(tempDir, file.filename)
-      await downloadTo(file.url, temp, file.hashes.sha512)
+      await downloadTo(file.url, temp, file.hashes.sha512, file.size)
 
       const meta = readJarMeta(temp)
       const ok = meta && (meta.modId === modId || meta.provides.includes(modId))
@@ -1993,7 +2195,7 @@ function findBundles(dir, depth = 1) {
         const file = picked.version.files.find((f) => f.primary) || picked.version.files[0]
         const tmpPath = path.join(tempRoot, `${staged.length}-${file.filename}`)
         try {
-          await downloadTo(file.url, tmpPath, file.hashes?.sha512)
+          await downloadTo(file.url, tmpPath, file.hashes?.sha512, file.size)
         } catch {
           report.missing.push(record.title)
           continue
@@ -2554,6 +2756,8 @@ function publicAccount(account) {
     return shell.openExternal(url)
   })
 
+  ipcMain.handle('wd:download:stats', async () => downloadStats.slice(-50))
+
   ipcMain.handle('wd:modrinth:search', async (_e, { query, mcVersion, loader, type }) => {
     const facets = []
     facets.push([`project_type:${type === 'shader' ? 'shader' : 'mod'}`])
@@ -2884,7 +3088,7 @@ async function buildCrashReport(world, crash) {
         const dir = path.join(worldDir(id), 'mods')
         await fs.mkdir(dir, { recursive: true })
         const dest = path.join(dir, file.filename)
-        await downloadTo(file.url, dest, file.hashes?.sha512)
+        await downloadTo(file.url, dest, file.hashes?.sha512, file.size)
         world.mods = world.mods || []
         world.mods.push({
           id: crypto.randomUUID(),
@@ -2965,7 +3169,7 @@ async function buildCrashReport(world, crash) {
             const file = ver.files.find((f) => f.primary) || ver.files[0]
             const modsDir = path.join(dir, 'mods')
             await fs.mkdir(modsDir, { recursive: true })
-            await downloadTo(file.url, path.join(modsDir, file.filename), file.hashes?.sha512)
+            await downloadTo(file.url, path.join(modsDir, file.filename), file.hashes?.sha512, file.size)
             world.mods = world.mods || []
             world.mods.push({
               id: crypto.randomUUID(), projectId: 'customskinloader', versionId: ver.id,
@@ -3392,7 +3596,7 @@ async function buildCrashReport(world, crash) {
         })
         const dest = path.join(root, f.path)
         await fs.mkdir(path.dirname(dest), { recursive: true })
-        try { await downloadTo(f.downloads[0], dest, f.hashes?.sha512) } catch { continue }
+        try { await downloadTo(f.downloads[0], dest, f.hashes?.sha512, f.fileSize) } catch { continue }
         if (f.path.startsWith('mods/') && f.path.endsWith('.jar')) {
           world.mods.push({
             id: crypto.randomUUID(),

@@ -104,6 +104,9 @@ contextBridge.exposeInMainWorld('wd', {
       return () => ipcRenderer.removeListener('wd:auth:progress', handler)
     },
   },
+  download: {
+    stats: () => ipcRenderer.invoke('wd:download:stats'),
+  },
   job: {
     cancel: (worldId) => ipcRenderer.invoke('wd:job:cancel', worldId),
   },
