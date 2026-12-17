@@ -310,7 +310,12 @@ export default function App() {
     const off = wd.onProgress((p: any) => {
       const id = p.worldId
       if (p.phase === 'add') {
-        setBusyPct((prev) => ({ ...prev, [id]: typeof p.pct === 'number' ? p.pct : null }))
+        setBusyPct((prev) => {
+          if (typeof p.pct !== 'number') return { ...prev, [id]: null }
+          const capped = Math.min(0.95, p.pct)
+          const last = typeof prev[id] === 'number' ? prev[id] : 0
+          return { ...prev, [id]: Math.max(last, capped) }
+        })
         return
       }
       const clear = () => setLaunching((prev) => {

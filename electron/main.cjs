@@ -731,7 +731,7 @@ async function probeOnline() {
   ]
   for (const url of targets) {
     try {
-      const res = await fetch(url, {
+      const res = await net.fetch(url, {
         method: 'GET',
         signal: AbortSignal.timeout(4000),
         headers: { 'User-Agent': UA, Range: 'bytes=0-0' },
@@ -758,7 +758,7 @@ function mfetch(pathname) {
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), 15000)
     try {
-      const res = await fetch(MODRINTH + pathname, { headers: { 'User-Agent': UA }, signal: ctrl.signal })
+      const res = await net.fetch(MODRINTH + pathname, { headers: { 'User-Agent': UA }, signal: ctrl.signal })
       if (!res.ok) throw new Error(`Modrinth ${res.status} ${pathname}`)
       return await res.json()
     } finally {
@@ -808,7 +808,7 @@ async function fetchBufferWithLimits(url, init = {}, { expectedStatus = 200, sta
   }
   armStall()
   try {
-    const res = await fetch(url, { ...init, signal: ctrl.signal })
+    const res = await net.fetch(url, { ...init, signal: ctrl.signal })
     if (expectedStatus && res.status !== expectedStatus) {
       try { await res.body?.cancel() } catch {}
       const err = new Error(`download ${res.status}`)
@@ -1045,6 +1045,7 @@ function findSameMod(modsDir, jarPath, ignoreFilename = null) {
 
 async function installProject(store, world, { projectId, title, iconUrl, force, onProgress }) {
   const warnings = []
+  onProgress?.(null)
   const project = await mfetch(`/project/${projectId}`)
   const isShader = project.project_type === 'shader'
   const list = isShader ? world.shaderpacks : world.mods
@@ -2119,6 +2120,7 @@ function findBundles(dir, depth = 1) {
       return { world, warnings: [], notices: [], conflicts: result.conflicts }
     }
     if (result.kind === 'mod') {
+      sendProgress(null, '正在检查 Fabric API')
       const api = await ensureFabricApi(store, world, onProgress)
       warnings.push(...api.warnings)
       notices.push(...api.notices)
@@ -2813,7 +2815,7 @@ function publicAccount(account) {
     let lastErr = null
     for (let attempt = 0; attempt < 3 && !m; attempt++) {
       try {
-        const res = await fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', {
+        const res = await net.fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', {
           signal: AbortSignal.timeout(12000),
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -3088,7 +3090,7 @@ async function buildCrashReport(world, crash) {
     // Modrinth 上的项目标识
     let projectId = null
     try {
-      const r = await fetch('https://api.modrinth.com/v2/project/customskinloader', {
+      const r = await net.fetch('https://api.modrinth.com/v2/project/customskinloader', {
         headers: { 'User-Agent': 'worlDrop/0.3 (skin support)' },
       })
       if (r.ok) projectId = (await r.json()).id || 'customskinloader'
