@@ -103,6 +103,86 @@ function readModuleManifestSync(dir) {
   }
 }
 
+/** 从 zip 里找 module.json（支持 module.json 在根目录或单层文件夹里） */
+function readModuleZipMeta(zip, names) {
+  const manifests = names
+    .filter((n) => /(^|\/)module\.json$/i.test(n))
+    .sort((a, b) => a.split('/').length - b.split('/').length)
+  for (const manifestPath of manifests) {
+    let meta
+    try { meta = JSON.parse(zip.readAsText(manifestPath)) } catch { continue }
+    const id = sanitizeModuleId(meta.id)
+    if (!id) continue
+    const dir = manifestPath.includes('/') ? manifestPath.slice(0, manifestPath.lastIndexOf('/')) : ''
+    const entry = String(meta.entry || 'index.html').replace(/^[/\\]+/, '')
+    if (!entry || entry.includes('..')) continue
+    const entryPath = dir ? `${dir}/${entry}` : entry
+    if (!names.includes(entryPath)) continue
+    return {
+      id,
+      name: String(meta.name || id).slice(0, 60),
+      version: String(meta.version || ''),
+      entry,
+      icon: meta.icon ? String(meta.icon) : null,
+      logo: meta.logo ? String(meta.logo) : null,
+      description: String(meta.description || '').slice(0, 200),
+    }
+  }
+  return null
+}
+
+/** 拒绝 zip-slip 和符号链接 */
+function validateModuleZip(zip) {
+  for (const entry of zip.getEntries()) {
+    const name = String(entry.entryName || '').replace(/\\/g, '/')
+    if (!name) continue
+    if (name.startsWith('/') || /^[a-zA-Z]:/.test(name) || name.split('/').includes('..')) {
+      throw new Error('模块 zip 里有不安全的路径')
+    }
+    const mode = (entry.header?.attr >>> 16) & 0xffff
+    if ((mode & 0o170000) === 0o120000) throw new Error('模块 zip 不能包含符号链接')
+  }
+}
+
+/** 解压后的模块根目录：根目录、单层子目录；多个 module.json 则拒绝 */
+async function findModuleRoot(dir) {
+  const found = []
+  const walk = async (d, depth) => {
+    if (depth > 3) return
+    if (fsSync.existsSync(path.join(d, 'module.json'))) {
+      if (readModuleManifestSync(d)) found.push(d)
+      return
+    }
+    let entries = []
+    try { entries = await fs.readdir(d, { withFileTypes: true }) } catch { return }
+    for (const e of entries) {
+      if (!e.isDirectory() || e.name.startsWith('.') || e.name === '__MACOSX') continue
+      await walk(path.join(d, e.name), depth + 1)
+    }
+  }
+  await walk(dir, 0)
+  if (found.length > 1) throw new Error('模块 zip 里有多个 module.json')
+  return found[0] || null
+}
+
+async function copyModuleIntoPlace(src, meta) {
+  const root = modulesDir()
+  await fs.mkdir(root, { recursive: true })
+  const target = path.join(root, meta.id)
+  const tmp = path.join(root, `.install-${meta.id}-${process.pid}-${Date.now()}`)
+  try {
+    await fs.cp(src, tmp, { recursive: true, dereference: true })
+    await fs.rm(target, { recursive: true, force: true })
+    await fs.rename(tmp, target)
+  } catch (err) {
+    await fs.rm(tmp, { recursive: true, force: true }).catch(() => {})
+    throw err
+  }
+  const installed = readModuleManifestSync(target)
+  if (!installed) throw new Error('安装在复制后校验失败')
+  return installed
+}
+
 async function listModules() {
   const root = modulesDir()
   let names = []
@@ -123,26 +203,29 @@ async function listModules() {
 
 async function installModule(src) {
   const stat = await fs.stat(src).catch(() => null)
-  if (!stat?.isDirectory()) throw new Error('模块必须是文件夹')
-  const meta = readModuleManifestSync(src)
-  if (!meta) throw new Error('模块缺少 module.json，或 entry 文件不存在')
-  const root = modulesDir()
-  await fs.mkdir(root, { recursive: true })
-  const target = path.join(root, meta.id)
-  const tmp = path.join(root, `.install-${meta.id}-${process.pid}-${Date.now()}`)
-  try {
-    await fs.cp(src, tmp, { recursive: true, dereference: true })
-    await fs.rm(target, { recursive: true, force: true })
-    await fs.rename(tmp, target)
-  } catch (err) {
-    await fs.rm(tmp, { recursive: true, force: true }).catch(() => {})
-    throw err
+  if (stat?.isDirectory()) {
+    const meta = readModuleManifestSync(src)
+    if (!meta) throw new Error('模块缺少 module.json，或 entry 文件不存在')
+    return copyModuleIntoPlace(src, meta)
   }
-  const installed = readModuleManifestSync(target)
-  if (!installed) throw new Error('安装在复制后校验失败')
-  return installed
+  if (stat?.isFile() && path.extname(src).toLowerCase() === '.zip') {
+    const work = await fs.mkdtemp(path.join(os.tmpdir(), 'worlddrop-module-'))
+    try {
+      let zip
+      try { zip = new AdmZip(src) } catch { throw new Error('模块 zip 打不开') }
+      validateModuleZip(zip)
+      zip.extractAllTo(work, true)
+      const root = await findModuleRoot(work)
+      if (!root) throw new Error('zip 里没有有效的 module.json，或 entry 文件不存在')
+      const meta = readModuleManifestSync(root)
+      if (!meta) throw new Error('模块缺少 module.json，或 entry 文件不存在')
+      return await copyModuleIntoPlace(root, meta)
+    } finally {
+      await fs.rm(work, { recursive: true, force: true }).catch(() => {})
+    }
+  }
+  throw new Error('模块必须是文件夹或 zip')
 }
-
 async function removeModule(id) {
   const clean = sanitizeModuleId(id)
   if (!clean) throw new Error('模块 id 不对')
@@ -663,6 +746,17 @@ function sniffOne(filePath) {
   let names = []
   try { names = zip.getEntries().map((e) => e.entryName) } catch {
     return { ...base, kind: 'unknown' }
+  }
+
+  // 模块 zip（module.json 可以在根目录，也可以在单层文件夹里）
+  const moduleZip = readModuleZipMeta(zip, names)
+  if (moduleZip) {
+    return {
+      ...base,
+      kind: 'module',
+      title: moduleZip.name,
+      meta: { moduleId: moduleZip.id, version: moduleZip.version, entry: moduleZip.entry },
+    }
   }
 
   // whole-instance bundle

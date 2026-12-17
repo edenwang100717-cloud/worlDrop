@@ -28,6 +28,6 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   },
-  "buildNumber": 8,
+  "buildNumber": 9,
   "license": "SEE LICENSE IN LICENSE"
 }
