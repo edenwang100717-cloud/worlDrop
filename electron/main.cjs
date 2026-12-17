@@ -798,7 +798,7 @@ const downloadStats = []
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** 带「无数据超时 + 总时限」的请求；慢但持续有数据不会被误杀，彻底卡住才会退出。 */
-async function fetchBufferWithLimits(url, init = {}, { expectedStatus = 200, stallMs = DOWNLOAD_STALL_MS, totalMs = DOWNLOAD_MAX_MS } = {}) {
+async function fetchBufferWithLimits(url, init = {}, { expectedStatus = 200, stallMs = DOWNLOAD_STALL_MS, totalMs = DOWNLOAD_MAX_MS, onBytes } = {}) {
   const ctrl = new AbortController()
   let stallTimer = null
   const totalTimer = setTimeout(() => ctrl.abort(), totalMs)
@@ -823,6 +823,7 @@ async function fetchBufferWithLimits(url, init = {}, { expectedStatus = 200, sta
     if (!res.body) {
       const buf = Buffer.from(await res.arrayBuffer())
       armStall()
+      onBytes?.(buf.length)
       return { status: res.status, buf }
     }
     const reader = res.body.getReader()
@@ -831,7 +832,9 @@ async function fetchBufferWithLimits(url, init = {}, { expectedStatus = 200, sta
       const { done, value } = await reader.read()
       if (done) break
       armStall()
-      chunks.push(Buffer.from(value))
+      const chunk = Buffer.from(value)
+      chunks.push(chunk)
+      onBytes?.(chunk.length)
     }
     return { status: res.status, buf: Buffer.concat(chunks) }
   } finally {
@@ -841,7 +844,7 @@ async function fetchBufferWithLimits(url, init = {}, { expectedStatus = 200, sta
 }
 
 /** 普通 GET：失败重试，整次下载与所有重试共用总时限。 */
-async function fetchWhole(url, deadline) {
+async function fetchWhole(url, deadline, onBytes) {
   let lastErr = null
   for (let attempt = 0; attempt <= DOWNLOAD_RETRIES; attempt++) {
     const remaining = deadline - Date.now()
@@ -850,6 +853,7 @@ async function fetchWhole(url, deadline) {
       const { status, buf } = await fetchBufferWithLimits(url, { headers: { 'User-Agent': UA } }, {
         expectedStatus: 200,
         totalMs: remaining,
+        onBytes,
       })
       return { buf, status, attempts: attempt + 1 }
     } catch (e) {
@@ -861,7 +865,7 @@ async function fetchWhole(url, deadline) {
   throw lastErr || new Error('download aborted')
 }
 
-async function downloadTo(url, dest, sha512, size) {
+async function downloadTo(url, dest, sha512, size, onProgress) {
   const started = Date.now()
   const deadline = started + DOWNLOAD_MAX_MS
   const total = Number(size)
@@ -883,6 +887,7 @@ async function downloadTo(url, dest, sha512, size) {
           const record = { url, dest, bytes: st.size, range: false, fallback: false, skipped, attempts: 0, ms: Date.now() - started }
           downloadStats.push(record); if (downloadStats.length > 80) downloadStats.shift()
           console.info('[download]', JSON.stringify(record))
+          onProgress?.(st.size, st.size)
           return st.size
         }
       }
@@ -931,7 +936,11 @@ async function downloadTo(url, dest, sha512, size) {
   }
 
   if (!buf) {
-    const whole = await fetchWhole(url, deadline)
+    let done = 0
+    const whole = await fetchWhole(url, deadline, (n) => {
+      done += n
+      onProgress?.(done, Number.isFinite(total) ? total : done)
+    })
     buf = whole.buf
     status = whole.status
     attempts = Math.max(attempts, whole.attempts)
@@ -979,7 +988,7 @@ const FABRIC_API_ID = 'P7dR8mSH'
  * Fabric 世界里常备 Fabric API
  * 很多模组其实需要它却不声明（或者只声明了某个子模块），装上能省掉一大类"装了没反应"
  */
-async function ensureFabricApi(store, world) {
+async function ensureFabricApi(store, world, onProgress) {
   const out = { notices: [], warnings: [] }
   if (world.loader !== 'fabric') return out
   const has = world.mods.some((m) =>
@@ -989,7 +998,7 @@ async function ensureFabricApi(store, world) {
   if (has) return out
   const before = world.mods.length
   try {
-    await installProject(store, world, { projectId: FABRIC_API_ID, title: 'Fabric API', iconUrl: null })
+    await installProject(store, world, { projectId: FABRIC_API_ID, title: 'Fabric API', iconUrl: null, onProgress })
   } catch (e) {
     out.warnings.push(`Fabric API 未能自动安装：${e.message}`)
     return out
@@ -1034,7 +1043,7 @@ function findSameMod(modsDir, jarPath, ignoreFilename = null) {
   return null
 }
 
-async function installProject(store, world, { projectId, title, iconUrl, force }) {
+async function installProject(store, world, { projectId, title, iconUrl, force, onProgress }) {
   const warnings = []
   const project = await mfetch(`/project/${projectId}`)
   const isShader = project.project_type === 'shader'
@@ -1108,7 +1117,7 @@ async function installProject(store, world, { projectId, title, iconUrl, force }
 
   const file = version.files.find((f) => f.primary) || version.files[0]
   const destPath = path.join(worldDir(world.id), bucketDir, file.filename)
-  await downloadTo(file.url, destPath, file.hashes.sha512, file.size)
+  await downloadTo(file.url, destPath, file.hashes.sha512, file.size, onProgress)
 
   // 同一个 mod 可能已经以别的文件名存在（比如手动拖进来的），别装第二份
   if (!isShader) {
@@ -1157,7 +1166,7 @@ async function installProject(store, world, { projectId, title, iconUrl, force }
         : await bestVersion(dep.project_id, world.mcVersion, loadersFor(world))
       if (!depVersion) return { warning: `缺依赖 ${dep.project_id}` }
       const depFile = depVersion.files.find((f) => f.primary) || depVersion.files[0]
-      await downloadTo(depFile.url, path.join(worldDir(world.id), 'mods', depFile.filename), depFile.hashes.sha512, depFile.size)
+      await downloadTo(depFile.url, path.join(worldDir(world.id), 'mods', depFile.filename), depFile.hashes.sha512, depFile.size, onProgress)
       const depProject = await mfetch(`/project/${dep.project_id}`)
       return {
         mod: {
@@ -1183,6 +1192,7 @@ async function installProject(store, world, { projectId, title, iconUrl, force }
   }
 
   // Modrinth 的 dependencies 经常不全，再用 jar 里声明的 depends 补一遍
+  onProgress?.(null)
   try {
     const { unresolved } = await ensureDependencies(world)
     for (const u of unresolved) {
@@ -2085,12 +2095,23 @@ function findBundles(dir, depth = 1) {
     return made
   })
 
-  ipcMain.handle('wd:world:addProject', async (_e, payload) => {
+  ipcMain.handle('wd:world:addProject', async (event, payload) => {
     const store = await readStore()
     const world = store.worlds.find((w) => w.id === payload.worldId)
     if (!world) throw new Error('world not found')
+    const sendProgress = (pct, message) => {
+      try { event.sender.send('wd:progress', { worldId: world.id, phase: 'add', pct, message }) } catch {}
+    }
+    sendProgress(null, '正在查找版本')
+    const onProgress = (done, total) => {
+      if (typeof done === 'number' && typeof total === 'number' && total > 0) {
+        sendProgress(Math.min(0.99, done / total), '正在下载模组')
+      } else {
+        sendProgress(null, '正在下载模组')
+      }
+    }
     const beforeFiles = await snapshotWorldFiles(world.id)
-    const result = await installProject(store, world, payload)
+    const result = await installProject(store, world, { ...payload, onProgress })
     const warnings = result.warnings
     const notices = []
     // 找不到对应版本：交给界面弹「移出 / 强行运行 / 更新世界版本」
@@ -2098,7 +2119,7 @@ function findBundles(dir, depth = 1) {
       return { world, warnings: [], notices: [], conflicts: result.conflicts }
     }
     if (result.kind === 'mod') {
-      const api = await ensureFabricApi(store, world)
+      const api = await ensureFabricApi(store, world, onProgress)
       warnings.push(...api.warnings)
       notices.push(...api.notices)
     }
@@ -2111,6 +2132,7 @@ function findBundles(dir, depth = 1) {
     const afterFiles = await snapshotWorldFiles(world.id)
     recordChange(world, [...afterFiles].filter((f) => !beforeFiles.has(f)))
     await writeStore(store)
+    sendProgress(1, '下载完成')
     return { world, warnings, notices }
   })
 

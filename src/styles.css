@@ -396,13 +396,25 @@ body {
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 9px;
+  padding: 0 24px;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(3px);
   font-size: 13px;
   color: #3a3f4b;
+}
+.busy-row { display: flex; align-items: center; justify-content: center; gap: 9px; }
+.busy-bar { width: min(190px, 64%); height: 4px; }
+.busy-bar.indeterminate span {
+  width: 38%;
+  animation: busySlide 1.15s var(--ease-in-out) infinite;
+}
+@keyframes busySlide {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(330%); }
 }
 .spinner {
   width: 15px;

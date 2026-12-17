@@ -55,6 +55,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [dragOver, setDragOver] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [busyPct, setBusyPct] = useState<Record<string, number | null>>({})
   const [toasts, setToasts] = useState<Toast[]>([])
   const [targetId, setTargetId] = useState<string | null>(null)
   const [launching, setLaunching] = useState<Record<string, { message: string; pct?: number }>>({})
@@ -308,6 +309,10 @@ export default function App() {
   useEffect(() => {
     const off = wd.onProgress((p: any) => {
       const id = p.worldId
+      if (p.phase === 'add') {
+        setBusyPct((prev) => ({ ...prev, [id]: typeof p.pct === 'number' ? p.pct : null }))
+        return
+      }
       const clear = () => setLaunching((prev) => {
         if (!(id in prev)) return prev
         const next = { ...prev }
@@ -351,6 +356,10 @@ export default function App() {
     })
     return off
   }, [push])
+
+  useEffect(() => {
+    if (!busy) setBusyPct({})
+  }, [busy])
 
   const createWorld = async (form: { name: string; mcVersion: string; loader: string }) => {
     const w = await wd.worlds.create(form)
@@ -532,6 +541,7 @@ export default function App() {
 
   const dropProject = async (world: World, hit: SearchHit) => {
     setBusy(world.id)
+    setBusyPct((prev) => ({ ...prev, [world.id]: null }))
     try {
       const { world: updated, warnings, notices, conflicts } = await wd.worlds.addProject({
         worldId: world.id, projectId: hit.projectId, title: hit.title, iconUrl: hit.iconUrl,
@@ -555,6 +565,7 @@ export default function App() {
     if (!rep) return
     setConflict(null)
     setBusy(worldId)
+    setBusyPct((prev) => ({ ...prev, [worldId]: null }))
     try {
       const { world: updated, warnings } = await wd.worlds.addProject({
         worldId, projectId: rep.projectId, title: rep.title, iconUrl: c.icon || null,
@@ -1364,6 +1375,7 @@ export default function App() {
               world={w}
               blocked={blockReason(w)}
               busy={busy === w.id}
+              busyPct={busy === w.id ? busyPct[w.id] : undefined}
               dragOver={dragOver === w.id}
               onDragOver={(e) => {
                 e.preventDefault()
@@ -2295,6 +2307,7 @@ export default function App() {
 function WorldCard(props: {
   world: World
   busy: boolean
+  busyPct?: number | null
   dragOver: boolean
   launching?: { message: string; pct?: number }
   running: boolean
@@ -2314,7 +2327,7 @@ function WorldCard(props: {
   /** 不适合当前身份时给出原因，卡片会变灰并禁用运行 */
   blocked?: string | null
 }) {
-  const { world, busy, dragOver, launching, running } = props
+  const { world, busy, busyPct, dragOver, launching, running } = props
   const mods = world.mods.length
   const shaders = world.shaderpacks.length
   const packs = (world.resourcepacks || []).length
@@ -2404,8 +2417,13 @@ function WorldCard(props: {
 
         {busy && (
           <div className="busy">
-            <span className="spinner" />
-            {t('正在下载…')}
+            <div className="busy-row">
+              <span className="spinner" />
+              <span>{t('正在下载…')}{typeof busyPct === 'number' ? ` ${Math.round(busyPct * 100)}%` : ''}</span>
+            </div>
+            <div className={`pbar busy-bar ${typeof busyPct === 'number' ? '' : 'indeterminate'}`}>
+              <span style={typeof busyPct === 'number' ? { width: `${Math.round(busyPct * 100)}%` } : undefined} />
+            </div>
           </div>
         )}
         {dragOver && <div className="drop-hint">{t('松开以加入')}</div>}
