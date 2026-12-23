@@ -12,6 +12,7 @@ APP="$WORK/$APP_NAME.app"
 STAGE="$WORK/stage"
 DMG="$WORK/$APP_NAME.dmg"
 OUT="build/$APP_NAME.dmg"
+VERSIONED_OUT="build/$APP_NAME-$APP_VERSION.dmg"
 
 cleanup() { rm -rf "$WORK"; }
 trap cleanup EXIT
@@ -72,5 +73,10 @@ ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" > /dev/null
 mkdir -p build
 cp "$DMG" "$OUT"
+cp "$DMG" "$VERSIONED_OUT"
+# 每次迭代都留一份带版本号的 DMG 到桌面，同时保留稳定入口
+mkdir -p "$HOME/Desktop"
+cp "$DMG" "$HOME/Desktop/$APP_NAME.dmg"
+cp "$DMG" "$HOME/Desktop/$APP_NAME-$APP_VERSION.dmg"
 rm -rf build/$APP_NAME.app
-ls -lh "$OUT"
+ls -lh "$OUT" "$VERSIONED_OUT"
