@@ -2462,7 +2462,7 @@ function SearchPanel(props: {
     setVersion(props.target.mcVersion)
     // 世界的加载器就是这里的默认值；世界还没定就放开筛选
     setLoader(props.target.loader && props.target.loader !== 'auto' ? props.target.loader : 'all')
-  }, [props.target?.id, props.target?.loader])
+  }, [props.target?.id, props.target?.loader, props.target?.mcVersion])
 
   useEffect(() => {
     if (props.open) setTimeout(() => inputRef.current?.focus(), 120)
