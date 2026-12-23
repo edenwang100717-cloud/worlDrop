@@ -85,7 +85,6 @@ worlDrop 以**世界**为单位：
 - 把模块文件夹拖进窗口即可安装；模块格式见 `skindrop/module/module.json`
 - 模块页面通过 `wdmod://` 协议加载，顶部 logo 或三指左右滑在「世界 / 模块」之间切换
 - 模块语言跟随 worlDrop：中文/English 会通过 URL `?lang=` 和 `worlDrop:lang` 同步给模块
-- **skinDrop 已经是模块**：`skindrop/module`（或桌面 `skinDrop-module`）拖进来即可
 - 模块里导出皮肤时选「导入 worlDrop 世界」，直接写进选中世界的 `CustomSkinLoader/LocalSkin/skins/`
 
 ### 账号
@@ -101,8 +100,6 @@ worlDrop 以**世界**为单位：
 ---
 
 ## 还没做的
-
-- **Windows 版**（当前最大短板）
 - 代码签名 + 公证（未签名导致首次打开会提示）
 - 自动更新
 - `.mrpack` 导入导出
@@ -210,9 +207,6 @@ scripts/bump-version.mjs  版本号自增（0.4.0.N）
 
 本项目以 **PolyForm Noncommercial License 1.0.0** 授权：可以自由阅读、修改、自己使用，
 学校、慈善机构和政府机构也可以使用。
-
-**不授予商业许可，今后也不会授予。** 销售、付费分发、集成进收费产品、作为收费服务的
-一部分、或在营利性业务中使用，一律禁止，且不接受商业授权申请。
 
 worlDrop 是非官方项目，与 Mojang Studios / Microsoft 无关。
 第三方组件（Electron、React、adm-zip 等）保留其原有许可，见 `THIRD-PARTY-NOTICES.txt`。
