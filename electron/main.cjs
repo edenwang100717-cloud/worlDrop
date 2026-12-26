@@ -1551,8 +1551,57 @@ async function syncResourcePacks(world) {
   await fs.writeFile(file, `${lines.join('\n')}\n`)
 }
 
+/** 这个光影包是否已知和世界版本不兼容，或上次已经触发过 Iris 管线崩溃 */
+function shaderPackBlocked(pack, world) {
+  if (pack.crashed) return true
+  const gv = Array.isArray(pack.gameVersions) ? pack.gameVersions.filter(Boolean) : []
+  if (gv.length && !gv.includes(world.mcVersion)) return true
+  if (pack.mcRange && !satisfies(world.mcVersion, pack.mcRange)) return true
+  return false
+}
+
+/**
+ * 启动前把已知不安全的光影包停用：
+ * - gameVersions 明确不支持当前世界版本
+ * - 上次启动的 latest.log 里已经有 Iris 编译/地形 ID 崩溃
+ */
+async function guardShaderPacks(world, gameDir) {
+  const warnings = []
+  const enabled = (world.shaderpacks || []).filter((p) => p.enabled !== false)
+  if (!enabled.length) return warnings
+
+  const blocked = new Set(enabled.filter((p) => shaderPackBlocked(p, world)))
+  let logCrashed = false
+  try {
+    const raw = await fs.readFile(path.join(gameDir, 'logs', 'latest.log'), 'utf8')
+    logCrashed = /Unknown variable: BIOME_|Shader compilation failed|IrisRenderingPipeline|CustomUniforms/i.test(raw.slice(-40000))
+  } catch {}
+  if (logCrashed) {
+    // Iris 选中的是最后一个启用包；只停用它，别误伤其他未选中的包
+    const chosen = enabled.filter((p) => !blocked.has(p)).slice(-1)[0]
+    if (chosen) blocked.add(chosen)
+  }
+  if (!blocked.size) return warnings
+
+  const names = []
+  for (const pack of blocked) {
+    try {
+      const src = path.join(gameDir, 'shaderpacks', pack.filename)
+      if (!pack.filename.endsWith('.disabled') && fsSync.existsSync(src)) {
+        await fs.rename(src, `${src}.disabled`)
+      }
+    } catch {}
+    pack.enabled = false
+    pack.disabledByShaderGuard = true
+    names.push(pack.title || pack.filename)
+  }
+  await syncIrisConfig(world)
+  warnings.push(`已自动关闭兼容性有问题的光影：${names.join('、')}`)
+  return warnings
+}
+
 async function syncIrisConfig(world) {
-  const packs = (world.shaderpacks || []).filter((p) => p.enabled !== false)
+  const packs = (world.shaderpacks || []).filter((p) => p.enabled !== false && !shaderPackBlocked(p, world))
   const cfgDir = path.join(worldDir(world.id), 'config')
   await fs.mkdir(cfgDir, { recursive: true })
   if (packs.length === 0) {
@@ -3413,6 +3462,11 @@ async function buildCrashReport(world, crash) {
     setCancelled(false)
     try {
       await syncDatapacks(world)
+      const shaderGuardWarnings = await guardShaderPacks(world, gameDir)
+      if (shaderGuardWarnings.length) {
+        send({ phase: 'warn', message: shaderGuardWarnings[0] })
+        await writeStore(store)
+      }
       const pairWarning = await guardShaderPair(world)
       if (pairWarning) {
         send({ phase: 'warn', message: pairWarning })
@@ -3563,6 +3617,16 @@ async function buildCrashReport(world, crash) {
         let crash = null
         if (code !== 0) {
           try { crash = await analyzeCrash(world, gameDir) } catch (e) { console.warn('[crash] 分析失败', e.message) }
+        }
+        if (shaderCrash) {
+          try {
+            const packs = (world.shaderpacks || []).filter((p) => p.enabled !== false)
+            const chosen = packs[packs.length - 1]
+            if (chosen) {
+              chosen.crashed = true
+              await writeStore(store)
+            }
+          } catch {}
         }
         send({
           phase: 'exited',

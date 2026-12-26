@@ -2033,6 +2033,9 @@ export default function App() {
             <p className="dialog-note">
               可以关掉这个光影继续玩，或者换一个支持当前版本的版本。
             </p>
+            <p className="dialog-note">
+              下次启动会自动关闭这个光影，避免再次触发。
+            </p>
             <div className="dialog-actions">
               <button className="ghost" onClick={() => setShaderCrash(null)}>知道了</button>
               <button

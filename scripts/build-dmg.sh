@@ -12,7 +12,6 @@ APP="$WORK/$APP_NAME.app"
 STAGE="$WORK/stage"
 DMG="$WORK/$APP_NAME.dmg"
 OUT="build/$APP_NAME.dmg"
-VERSIONED_OUT="build/$APP_NAME-$APP_VERSION.dmg"
 
 cleanup() { rm -rf "$WORK"; }
 trap cleanup EXIT
@@ -20,6 +19,7 @@ trap cleanup EXIT
 APP_INFO="$(node scripts/bump-version.mjs)"
 APP_VERSION="${APP_INFO%%|*}"
 BUILD_NUMBER="${APP_INFO##*|}"
+VERSIONED_OUT="build/$APP_NAME-$APP_VERSION.dmg"
 echo "版本: $APP_VERSION (build $BUILD_NUMBER)"
 echo "[1/6] 构建 renderer"
 node build.mjs > /dev/null

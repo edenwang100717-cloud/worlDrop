@@ -11,6 +11,12 @@ export interface InstalledItem {
   versionNumber?: string
   required?: boolean
   addedAt?: string
+  /** Modrinth 声明的游戏版本；光影兼容检查用 */
+  gameVersions?: string[]
+  mcRange?: string | null
+  /** Iris 曾因这个包崩溃过；下次启动前自动停用 */
+  crashed?: boolean
+  disabledByShaderGuard?: boolean
 }
 
 export interface World {
